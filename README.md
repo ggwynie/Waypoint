@@ -17,7 +17,7 @@ Built so far, and what is still to come. Planned parts are never shown as done.
 | Part | Status |
 |---|---|
 | Web app (`apps/web`): log in, sign up, password reset, 4-step setup, Home with 3D map, All opportunities, Saved, Reminders, Radius & location, Profile, Submit a listing, Admin queue and sources, pilot join and top-five rating, dark and light theme | Built, running on demo data until `NEXT_PUBLIC_API_URL` points at the deployed API |
-| API (`apps/api`, FastAPI), shared core (`packages/core`, ranking) and migrations (`supabase/migrations`) | Built and tested; not deployed to Render yet |
+| API (`apps/api`, FastAPI), shared core (`packages/core`, ranking) and migrations (`supabase/migrations`) | Built and tested; deploys to Vercel as a second project (`index.py`, `vercel.json`); build verified locally with `vercel build`, not deployed yet |
 | Supabase Auth (email and password, email confirmation, password reset) | Connected in the web app |
 | Database (Supabase Postgres, schema `app`) | Migrations 1–2 applied; migration 3 (`pilot_participants`) written, not applied yet. Majors, tags, the 6 sources, all 7,285 kecamatan and 1,165 campuses in Indonesia loaded |
 | Data pipeline (`pipeline/`): crawl, LLM extraction, validation, merge | Built. First live run (28 Nov) fetched pages from 4 of 6 sources, but the free model was rate-limited upstream, so no listing was extracted yet |
@@ -63,6 +63,20 @@ uv run waypoint-pipeline run --fixtures --dry-run
 ```
 
 Python tests build a throwaway local Postgres with `pgserver`; they never touch the shared project.
+
+### Deploy on Vercel (one project, two services)
+
+The proposal planned Render, but a Render Blueprint needs a payment card, so web and API run as one Vercel project on the free Hobby plan, using Vercel Services (beta). `vercel.json` defines:
+
+- `web`: `apps/web` (Next.js), public at every path except `/v1`.
+- `api`: repository root (`index.py` → `waypoint_api.main:app`, installed from `uv.lock`, only `apps/api` and `packages/core` bundled), public at `/v1/*`. The API sees the original path, so its `/v1` routes need no change.
+
+No bindings: the web calls the API only from the browser, on the same domain. Import the repository once with Root Directory `./`, then set these environment variables:
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_API_URL` = `/` (same domain).
+- `DATABASE_URL` (Supabase transaction pooler, port **6543**), `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REMINDER_LINK_HMAC_KEY`, `WEB_ORIGIN` (the project's production URL, no trailing slash).
+
+Scheduled jobs stay on GitHub Actions. `render.yaml` stays for a host with a card on file.
 
 ### Checks
 

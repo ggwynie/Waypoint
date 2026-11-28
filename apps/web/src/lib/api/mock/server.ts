@@ -1,6 +1,6 @@
 /* In-browser stand-in for the FastAPI routes, used only while NEXT_PUBLIC_API_URL is empty.
  * It mirrors the Fit rules so the demo re-ranks when the radius changes; the real ranking lives in
- * packages/core ranking.py. Delete this folder once the API is deployed. */
+ * packages/core ranking.py. */
 import type { SavedPatch, WaypointApi } from "../client";
 import {
   ApiError,
