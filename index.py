@@ -1,7 +1,6 @@
-"""Vercel entrypoint for the FastAPI service (a second Vercel project with Root Directory = repository root).
+"""Vercel entrypoint for the api service.
 
-The API and its shared core are workspace packages, so their source folders go on the path here instead of
-relying on editable installs, whose paths point at the build machine.
+Workspace source folders go on the path because editable installs point at the build machine.
 """
 
 import sys

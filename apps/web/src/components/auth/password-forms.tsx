@@ -18,7 +18,7 @@ function FormAlert({ message }: { message?: string }) {
   ) : null;
 }
 
-/** Step 1 of R1.1 reset: ask for the email. The answer is the same whether or not the account exists. */
+/** Forgot password (R1.1). The answer is the same whether or not the account exists. */
 export function ForgotPasswordForm() {
   const [email, setEmail] = useState("");
   const [submitted, setSubmitted] = useState(false);
@@ -92,7 +92,7 @@ export function ForgotPasswordForm() {
   );
 }
 
-/** Step 2: the reset link opened a session; set the new password, then continue into the app. */
+/** Target of the reset link, which has already opened a session. */
 export function ResetPasswordForm() {
   const router = useRouter();
   const qc = useQueryClient();
