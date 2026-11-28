@@ -104,6 +104,11 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
       {signup && <Field label="Full name" autoComplete="name" value={f.name} onChange={set("name")} error={errors.name} />}
       <Field label="Email" type="email" autoComplete="email" value={f.email} onChange={set("email")} error={errors.email} />
       <PasswordField label="Password" autoComplete={signup ? "new-password" : "current-password"} value={f.pass} onChange={set("pass")} error={errors.pass} hint={signup ? "At least 8 characters." : undefined} />
+      {!signup && (
+        <Link href="/forgot-password" className="-mt-2 self-start text-sm font-semibold text-link underline">
+          Forgot password?
+        </Link>
+      )}
       {server?.field === "form" && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-warn">
           {server.message}

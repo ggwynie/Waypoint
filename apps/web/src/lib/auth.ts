@@ -3,9 +3,9 @@ import { DEMO_STORE_KEY, getDemoSession, resetDemoStore, setDemoSession } from "
 import { supabaseBrowser } from "./supabase/client";
 import { hasSupabase } from "./supabase/env";
 
-/* Auth. With the Supabase env set, sign up, log in and log out use
- * Supabase Auth; without it, a demo session in localStorage. Until apps/api ships, app data still
- * comes from the demo API, so a real session is mirrored into the demo session it expects. */
+/* Auth. With the Supabase env set, sign up, log in, log out and password reset use Supabase Auth;
+ * without it, a demo session in localStorage. While NEXT_PUBLIC_API_URL is empty, app data comes from
+ * the demo API, so a real session is also mirrored into the demo session it expects. */
 
 export type AuthResult =
   | { ok: true; needsSetup: boolean; checkInbox?: false }
@@ -67,7 +67,7 @@ export async function logIn(email: string, password: string): Promise<AuthResult
       if (error || !data.user) return authMessage(error, "login");
       const name = (data.user.user_metadata?.display_name as string | undefined) ?? email.split("@")[0];
       mirror(data.user.email ?? email.trim(), name);
-      return { ok: true, needsSetup: !hasDemoProfile() };
+      return { ok: true, needsSetup: await needsSetup() };
     } catch {
       return NETWORK;
     }
@@ -104,6 +104,53 @@ export async function signUp(name: string, email: string, password: string): Pro
   resetDemoStore(false);
   setDemoSession({ email: email.trim(), name: name.trim() });
   return { ok: true, needsSetup: true };
+}
+
+/** With the real API, the profile row decides: GET /me answers 404 until setup is done. */
+async function needsSetup(): Promise<boolean> {
+  const { api, ApiError, isDemo } = await import("./api"); // lazy: ./api imports getToken from here
+  if (isDemo) return !hasDemoProfile();
+  try {
+    await api.getMe();
+    return false;
+  } catch (e) {
+    return e instanceof ApiError && e.status === 404;
+  }
+}
+
+const RESET_PATH = "/reset-password";
+
+/** Forgot password: always answers the same way, so the form never reveals whether an account exists. */
+export async function requestPasswordReset(email: string): Promise<AuthResult> {
+  if (!hasSupabase) return { ok: true, checkInbox: true };
+  try {
+    const { error } = await supabaseBrowser().auth.resetPasswordForEmail(email.trim(), {
+      redirectTo: `${window.location.origin}/auth/callback?next=${RESET_PATH}`,
+    });
+    if (error && (error.status === 429 || error.code === "over_email_send_rate_limit")) return authMessage(error, "login");
+    if (error && (!error.status || error.status >= 500)) return NETWORK;
+    return { ok: true, checkInbox: true };
+  } catch {
+    return NETWORK;
+  }
+}
+
+/** Sets the new password for the session the reset link opened. */
+export async function updatePassword(password: string): Promise<AuthResult> {
+  if (password.length < 8) return { ok: false, field: "password", message: "Use at least 8 characters." };
+  if (!hasSupabase) return { ok: true, needsSetup: !hasDemoProfile() };
+  try {
+    const sb = supabaseBrowser();
+    const { data: s } = await sb.auth.getUser();
+    if (!s.user) return { ok: false, field: "form", message: "This reset link expired. Ask for a new one." };
+    const { error } = await sb.auth.updateUser({ password });
+    if (error?.code === "same_password") return { ok: false, field: "password", message: "Pick a password you haven't used here before." };
+    if (error) return authMessage(error, "login");
+    await syncSession();
+    return { ok: true, needsSetup: await needsSetup() };
+  } catch {
+    return NETWORK;
+  }
 }
 
 /** "Send a new one" for an expired or unconfirmed sign-up link. */
