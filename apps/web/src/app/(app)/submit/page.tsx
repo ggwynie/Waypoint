@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState, type FormEvent } from "react";
+import { DistrictPicker } from "@/components/shell/place-pickers";
 import { Button } from "@/components/ui/button";
 import { Field, Select, TextArea } from "@/components/ui/form";
 import { GlassPanel } from "@/components/ui/glass-panel";
@@ -18,7 +19,6 @@ type Form = {
   url: string;
   deadline: string;
   mode: OpportunityMode;
-  city: string;
   district: string;
   requirements: string;
   fee: string;
@@ -27,7 +27,7 @@ type Form = {
 type Errors = Partial<Record<"title" | "organizer" | "source_url" | "registration_deadline" | "district_code", string>>;
 type Result = { kind: "sent" } | { kind: "duplicate"; title: string } | { kind: "limit" } | { kind: "failed"; message: string };
 
-const EMPTY: Form = { title: "", category: "competition", organizer: "", url: "", deadline: "", mode: "online", city: "", district: "", requirements: "", fee: "", description: "" };
+const EMPTY: Form = { title: "", category: "competition", organizer: "", url: "", deadline: "", mode: "online", district: "", requirements: "", fee: "", description: "" };
 const CATEGORY_NAMES: Record<Category, string> = { internship: "Internship", seminar: "Seminar", call_for_papers: "Call for papers", competition: "Competition" };
 const MODES: { value: OpportunityMode; label: string }[] = [
   { value: "online", label: "Online" },
@@ -65,11 +65,7 @@ export default function SubmitPage() {
   const [serverErrors, setServerErrors] = useState<Errors>({});
   const [result, setResult] = useState<Result | null>(null);
 
-  const allDistricts = districts.data ?? [];
-  const cities = [...new Set(allDistricts.map((d) => d.city_name))];
-  const city = f.city || cities[0] || "";
-  const inCity = allDistricts.filter((d) => d.city_name === city);
-  const district = f.district && inCity.some((d) => d.code === f.district) ? f.district : (inCity[0]?.code ?? "");
+  const district = f.district;
   const onsite = f.mode !== "online";
   const errors: Errors = { ...(tried ? validate(f) : {}), ...serverErrors };
 
@@ -149,10 +145,7 @@ export default function SubmitPage() {
             <Select label="Mode" value={f.mode} onChange={(e) => set("mode", e.target.value as OpportunityMode)} options={MODES} />
           </div>
           {onsite && (
-            <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-              <Select label="City or regency" value={city} onChange={(e) => setF((cur) => ({ ...cur, city: e.target.value, district: "" }))} options={cities.map((c) => ({ value: c, label: c }))} />
-              <Select label="District (kecamatan)" value={district} onChange={(e) => set("district", e.target.value)} options={inCity.map((d) => ({ value: d.code, label: d.name }))} />
-            </div>
+            <DistrictPicker districts={districts.data ?? []} value={district || null} onChange={(code) => set("district", code)} />
           )}
           {errors.district_code && (
             <div role="alert" className="text-[13px] text-warn">

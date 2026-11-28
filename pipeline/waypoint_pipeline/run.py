@@ -18,7 +18,7 @@ from .clean import detail_links, page_text, sha256
 from .extract import MAX_CALLS_PER_RUN, BudgetSpent, Deferred, Extractor, Result
 from .fetch import Blocked, Fetcher, FetchError, NotAllowed, Page
 from .merge import merge
-from .validate import Issue, check_item, load_synonyms
+from .validate import District, Issue, check_item, load_synonyms
 
 log = logging.getLogger("waypoint.pipeline")
 Conn = psycopg.Connection[dict[str, Any]]
@@ -85,11 +85,11 @@ class SourceBudget:
         return self.inner.extract(text)
 
 
-def reference(db: Conn) -> tuple[dict[str, int], dict[str, tuple[str, float, float]]]:
+def reference(db: Conn) -> tuple[dict[str, int], dict[str, District]]:
     majors = {r["slug"]: r["id"] for r in db.execute("select id, slug from app.majors").fetchall()}
     districts = {
-        r["code"]: (r["name"], float(r["lat"]), float(r["lng"]))
-        for r in db.execute("select code, name, lat, lng from app.districts").fetchall()
+        r["code"]: (r["name"], r["city_name"], float(r["lat"]), float(r["lng"]))
+        for r in db.execute("select code, name, city_name, lat, lng from app.districts").fetchall()
     }
     return load_synonyms(majors), districts
 
@@ -102,7 +102,7 @@ def process_page(
     now: datetime,
     stats: Stats,
     synonyms: dict[str, int],
-    districts: dict[str, tuple[str, float, float]],
+    districts: dict[str, District],
     dry_run: bool,
 ) -> int:
     """Returns how many items the page yielded."""

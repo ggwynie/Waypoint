@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { CampusPicker } from "@/components/shell/place-pickers";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/chips";
 import { Select } from "@/components/ui/form";
@@ -81,7 +82,7 @@ export default function ProfilePage() {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
             <Select label="Major" value={String(me.major_id)} onChange={(e) => patch.mutate({ major_id: Number(e.target.value) })} options={(ref.majors.data ?? []).map((m) => ({ value: String(m.id), label: m.name }))} />
             <Select label="Semester" value={String(me.semester)} onChange={(e) => patch.mutate({ semester: Number(e.target.value) })} options={Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }))} />
-            <Select label="Campus" value={String(me.campus_id ?? "")} onChange={(e) => patch.mutate({ campus_id: Number(e.target.value) })} options={(ref.campuses.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
+            <CampusPicker campuses={ref.campuses.data ?? []} value={me.campus_id} onChange={(campus_id) => patch.mutate({ campus_id })} />
           </div>
         </div>
 

@@ -40,8 +40,8 @@ def campuses(db: Db) -> list[dict[str, Any]]:
 @router.get("/ref/districts")
 def districts(db: Db, city: Annotated[str | None, Query(max_length=80)] = None) -> list[dict[str, Any]]:
     return db.execute(
-        """select code, name, city_name, lat::float8 as lat, lng::float8 as lng from app.districts
-           where %(city)s::text is null or city_name = %(city)s order by city_name, name""",
+        """select code, name, city_name, province_name, lat::float8 as lat, lng::float8 as lng from app.districts
+           where %(city)s::text is null or city_name = %(city)s order by province_name, city_name, name""",
         {"city": city},
     ).fetchall()
 

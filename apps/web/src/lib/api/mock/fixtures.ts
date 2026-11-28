@@ -55,6 +55,7 @@ export const DISTRICTS: District[] = Object.entries(REGIONS).flatMap(([city_name
     code: name.toLowerCase().replace(/ /g, "_"),
     name,
     city_name,
+    province_name: city_name === "Tangerang City" ? "Banten" : "DKI Jakarta",
     ...fromScenePx(x, y),
   })),
 );

@@ -152,8 +152,16 @@ def check(**kw):
         NOW,
         frozenset({"example.ac.id"}),
         {"informatika": 1, "sistem informasi": 2},
-        {"3171010": ("Kebayoran Baru", -6.244, 106.799)},
+        DISTRICTS,
     )
+
+
+DISTRICTS = {
+    "3171010": ("Kebayoran Baru", "Kota Jakarta Selatan", -6.244, 106.799),
+    "3273010": ("Coblong", "Kota Bandung", -6.888, 107.613),
+    "1101010": ("Kota Baru", "Kabupaten Aceh Selatan", 3.0, 97.4),
+    "6371010": ("Kota Baru", "Kota Banjarmasin", -3.3, 114.6),
+}
 
 
 class TestValidate:
@@ -201,6 +209,20 @@ class TestValidate:
         assert item is not None and item.district_code == "3171010" and item.lat == -6.244 and issues == []
         item, issues = check(mode="onsite", city_text="Bandung")
         assert item is not None and issues[0].code == "city_unmapped"
+
+    def test_unique_kecamatan_name_needs_no_city(self):
+        item, issues = check(mode="onsite", venue_text="Aula Barat ITB, Coblong")
+        assert item is not None and item.district_code == "3273010" and issues == []
+
+    def test_repeated_kecamatan_name_needs_its_city(self):
+        item, issues = check(mode="onsite", venue_text="Gedung Serbaguna, Kota Baru")
+        assert item is not None and item.district_code is None and issues[0].code == "city_unmapped"
+        item, _ = check(mode="onsite", venue_text="Gedung Serbaguna, Kota Baru, Banjarmasin")
+        assert item is not None and item.district_code == "6371010"
+
+    def test_kecamatan_name_must_be_a_whole_word(self):
+        item, issues = check(mode="onsite", venue_text="Coblongan Hall")
+        assert item is not None and item.district_code is None and issues[0].code == "city_unmapped"
 
     def test_long_fields_are_clipped_not_copied_whole(self):
         item, _ = check(summary="word " * 200, fee="x" * 150)

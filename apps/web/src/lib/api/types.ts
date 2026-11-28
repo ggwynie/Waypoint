@@ -199,7 +199,7 @@ export type SourceRow = z.infer<typeof sourceRow>;
 
 export type Major = { id: number; slug: string; name: string };
 export type Campus = { id: number; name: string; district_code: string; lat: number; lng: number };
-export type District = { code: string; name: string; city_name: string; lat: number; lng: number };
+export type District = { code: string; name: string; city_name: string; province_name: string; lat: number; lng: number };
 export type Tag = { id: number; slug: string; label: string; kind: "interest" | "skill" };
 
 export type FeedQuery = { category?: Category; q?: string };

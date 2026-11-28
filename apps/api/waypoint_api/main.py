@@ -7,6 +7,7 @@ from collections.abc import Awaitable, Callable
 
 from fastapi import APIRouter, FastAPI, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.middleware.gzip import GZipMiddleware
 
 from . import errors
 from .config import settings
@@ -17,6 +18,8 @@ logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name
 app = FastAPI(title="Waypoint API", version="1.0.0", docs_url="/docs", redoc_url=None, max_body_size=64 * 1024)
 errors.install(app)
 
+# /ref/districts lists every kecamatan in Indonesia (~700 KB of JSON); gzip brings it near 100 KB.
+app.add_middleware(GZipMiddleware, minimum_size=2048)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[o.strip() for o in settings().web_origin.split(",") if o.strip()],

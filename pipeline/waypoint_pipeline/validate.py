@@ -125,6 +125,35 @@ def normalize(text: str) -> str:
     return " ".join(text.lower().split())
 
 
+District = tuple[str, str, float, float]  # name, city_name, lat, lng
+
+
+def _has_word(hay: str, phrase: str) -> bool:
+    return bool(phrase) and re.search(rf"(?<!\w){re.escape(phrase)}(?!\w)", hay) is not None
+
+
+def match_district(hay: str, districts: dict[str, District]) -> tuple[str, float, float] | None:
+    """Kecamatan names repeat across Indonesia, so a name alone is trusted only when it is unique.
+    1) name and its city both appear (longest name wins); 2) a unique name of 6+ letters appears; else None."""
+    found = [(code, d) for code, d in districts.items() if _has_word(hay, normalize(d[0]))]
+    if not found:
+        return None
+    with_city = [
+        (code, d) for code, d in found if _has_word(hay, normalize(re.sub(r"^(kota|kabupaten)\s+", "", d[1], flags=re.I)))
+    ]
+    if with_city:
+        code, d = max(with_city, key=lambda x: len(x[1][0]))
+        return code, d[2], d[3]
+    counts: dict[str, int] = {}
+    for d in districts.values():
+        counts[normalize(d[0])] = counts.get(normalize(d[0]), 0) + 1
+    unique = [(code, d) for code, d in found if counts[normalize(d[0])] == 1 and len(d[0]) >= 6]
+    if len(unique) == 1:
+        code, d = unique[0]
+        return code, d[2], d[3]
+    return None
+
+
 def load_synonyms(major_ids_by_slug: dict[str, int]) -> dict[str, int]:
     with SYNONYMS.open(encoding="utf-8", newline="") as f:
         return {normalize(r["text"]): major_ids_by_slug[r["major_slug"]] for r in csv.DictReader(f) if r["major_slug"] in major_ids_by_slug}
@@ -143,7 +172,7 @@ def check_item(
     now: datetime,
     allowed_hosts: frozenset[str],
     synonyms: dict[str, int],
-    districts: dict[str, tuple[str, float, float]],
+    districts: dict[str, District],
 ) -> tuple[Item | None, list[Issue]]:
     """Returns (item, issues). item None means L1 rejected it; otherwise issues are reasons for review."""
     errs: list[Issue] = []
@@ -220,7 +249,7 @@ def check_item(
     city = _clip(raw.get("city_text"), 120)
     if mode is not OpportunityMode.online:
         hay = normalize(" ".join(x for x in (city, _clip(raw.get("venue_text"), 200)) if x))
-        hit = next(((code, la, lo) for code, (name, la, lo) in districts.items() if name and normalize(name) in hay), None)
+        hit = match_district(hay, districts)
         if hit:
             district, lat, lng = hit
         else:
