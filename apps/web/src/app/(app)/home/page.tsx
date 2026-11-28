@@ -254,7 +254,7 @@ export default function HomePage() {
             <h2 id="dl-h" className="m-0 font-heading text-[22px]">
               Upcoming deadlines
             </h2>
-            <ButtonLink href="/saved" variant="link" className="!text-[13px] !font-normal">
+            <ButtonLink href="/saved" variant="link" className="shrink-0 whitespace-nowrap !text-[13px] !font-normal">
               Open saved
             </ButtonLink>
           </div>

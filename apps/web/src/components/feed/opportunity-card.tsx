@@ -85,11 +85,21 @@ export function OpportunityCard({ item, origin, open, onToggleOpen, onToggleSave
         ))}
         {item.mode !== "online" && (item.lat === null || item.lng === null) && <TagBadge>No map location</TagBadge>}
       </div>
-      <div className="text-xs text-muted">{checkedAgo(item.last_verified_at)} · source link below</div>
+      <div className="text-xs text-muted">
+        {checkedAgo(item.last_verified_at)} ·{" "}
+        <a href={item.primary_source_url} target="_blank" rel="noopener noreferrer nofollow" className="font-semibold">
+          View original on {item.source_host}
+        </a>
+      </div>
 
-      <button type="button" onClick={() => setDetailsOpen((v) => !v)} aria-expanded={detailsOpen} aria-controls={detailsId} className={linkBtn}>
-        {detailsOpen ? "Hide details" : "Details: requirements, location, fee"}
-      </button>
+      <div className="flex flex-wrap gap-2">
+        <button type="button" onClick={() => setDetailsOpen((v) => !v)} aria-expanded={detailsOpen} aria-controls={detailsId} className={linkBtn}>
+          {detailsOpen ? "Hide details" : "Details: requirements, location, fee"}
+        </button>
+        <button type="button" onClick={onToggleOpen} aria-expanded={open} aria-controls={panelId} className={linkBtn}>
+          {open ? "Hide breakdown" : `How ${item.fit} is built`}
+        </button>
+      </div>
       {detailsOpen && (
         <dl id={detailsId} className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 rounded-btn border border-chip bg-inset p-3.5 text-[13px] leading-normal">
           {details(item, origin).map((d) => (
@@ -101,12 +111,9 @@ export function OpportunityCard({ item, origin, open, onToggleOpen, onToggleSave
         </dl>
       )}
 
-      <button type="button" onClick={onToggleOpen} aria-expanded={open} aria-controls={panelId} className={linkBtn}>
-        {open ? "Hide breakdown" : `How ${item.fit} is built`}
-      </button>
       {open && <FitBreakdown id={panelId} parts={item.fit_parts} fit={item.fit} distanceKm={item.distance_km} daysLeft={item.days_left} origin={origin} />}
 
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2.5">
         <button
           type="button"
           aria-pressed={item.is_saved}
@@ -116,10 +123,6 @@ export function OpportunityCard({ item, origin, open, onToggleOpen, onToggleSave
         >
           {item.is_saved ? "✓ Saved · reminders on" : "Save + remind me"}
         </button>
-        <a href={item.primary_source_url} target="_blank" rel="noopener noreferrer nofollow" className="text-sm font-semibold">
-          View original on {item.source_host}
-        </a>
-        <div className="flex-1" />
         <button
           type="button"
           onClick={onHide}
