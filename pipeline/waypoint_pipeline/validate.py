@@ -138,9 +138,7 @@ def match_district(hay: str, districts: dict[str, District]) -> tuple[str, float
     found = [(code, d) for code, d in districts.items() if _has_word(hay, normalize(d[0]))]
     if not found:
         return None
-    with_city = [
-        (code, d) for code, d in found if _has_word(hay, normalize(re.sub(r"^(kota|kabupaten)\s+", "", d[1], flags=re.I)))
-    ]
+    with_city = [(code, d) for code, d in found if _has_word(hay, normalize(re.sub(r"^(kota|kabupaten)\s+", "", d[1], flags=re.I)))]
     if with_city:
         code, d = max(with_city, key=lambda x: len(x[1][0]))
         return code, d[2], d[3]

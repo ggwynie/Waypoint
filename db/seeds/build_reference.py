@@ -116,7 +116,9 @@ def locate(lat: float, lng: float, districts: list[dict[str, object]], shapes: d
     return str(best["code"]) if km((lat, lng), (float(best["lat"]), float(best["lng"]))) <= 15 else None  # type: ignore[arg-type]
 
 
-def build_campuses(wd_json: Path, districts: list[dict[str, object]], shapes: dict[str, list[list[tuple[float, float]]]]) -> list[dict[str, object]]:
+def build_campuses(
+    wd_json: Path, districts: list[dict[str, object]], shapes: dict[str, list[list[tuple[float, float]]]]
+) -> list[dict[str, object]]:
     old = HERE / "campuses.csv"
     ids: dict[str, int] = {}
     if old.exists():
@@ -132,7 +134,13 @@ def build_campuses(wd_json: Path, districts: list[dict[str, object]], shapes: di
         code = locate(lat, lng, districts, shapes)
         if code is None:
             continue  # outside Indonesia or a bad coordinate
-        seen[qid] = {"wikidata": qid, "name": " ".join(b["label"]["value"].split()), "district_code": code, "lat": round(lat, 6), "lng": round(lng, 6)}
+        seen[qid] = {
+            "wikidata": qid,
+            "name": " ".join(b["label"]["value"].split()),
+            "district_code": code,
+            "lat": round(lat, 6),
+            "lng": round(lng, 6),
+        }
     by_code = {str(d["code"]): d for d in districts}
     counts: dict[str, int] = {}
     for c in seen.values():

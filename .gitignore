@@ -11,3 +11,11 @@ next-env.d.ts
 playwright-report/
 test-results/
 .impeccable/hook.cache.json
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+.mypy_cache/
+.ruff_cache/
+.pytest_cache/
