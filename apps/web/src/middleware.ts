@@ -22,6 +22,8 @@ export async function middleware(request: NextRequest) {
   return response;
 }
 
+// Vercel Services cannot deploy Edge functions, so the middleware runs on Node.js.
 export const config = {
+  runtime: "nodejs",
   matcher: ["/((?!_next/static|_next/image|favicon.ico|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)"],
 };
