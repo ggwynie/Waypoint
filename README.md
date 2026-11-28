@@ -16,23 +16,23 @@ Built so far, and what is still to come. Planned parts are never shown as done.
 
 | Part | Status |
 |---|---|
-| Web app (`apps/web`): log in, sign up, 4-step setup, Home with 3D map, All opportunities, Saved, Reminders, Radius & location, Profile, dark and light theme | Built, running on demo data |
-| Admin queue and sources screen | Built, on demo data until the web points at the API |
-| Submit a listing screen | Not built yet |
+| Web app (`apps/web`): log in, sign up, password reset, 4-step setup, Home with 3D map, All opportunities, Saved, Reminders, Radius & location, Profile, Submit a listing, Admin queue and sources, pilot join and top-five rating, dark and light theme | Built, running on demo data until `NEXT_PUBLIC_API_URL` points at the deployed API |
 | API (`apps/api`, FastAPI), shared core (`packages/core`, ranking) and migrations (`supabase/migrations`) | Built and tested; not deployed to Render yet |
-| Supabase Auth (email and password, email confirmation) | Connected in the web app |
-| Database (Supabase Postgres, schema `app`) | Migrations applied; majors, tags and the 6 sources seeded; districts and campuses not loaded yet |
-| Data pipeline (`pipeline/`): crawl, LLM extraction, validation, merge | Built; dry runs fetch all 6 sources; no model key yet, so nothing is extracted |
+| Supabase Auth (email and password, email confirmation, password reset) | Connected in the web app |
+| Database (Supabase Postgres, schema `app`) | Migrations 1–2 applied; migration 3 (`pilot_participants`) written, not applied yet. Majors, tags, the 6 sources, all 7,285 kecamatan and 1,165 campuses in Indonesia loaded |
+| Data pipeline (`pipeline/`): crawl, LLM extraction, validation, merge | Built. First live run (28 Nov) fetched pages from 4 of 6 sources, but the free model was rate-limited upstream, so no listing was extracted yet |
 | Scheduled jobs (daily crawl, expiry, reminder emails) | Workflows written (`.github/workflows`); need repository secrets before they run |
 
 ## Simulated parts and known limitations
 
 - **Demo data.** While `NEXT_PUBLIC_API_URL` is empty, the web app talks to an in-browser stand-in for the API (`apps/web/src/lib/api/mock`). The 8 listings, the profile and all saves live in the browser's `localStorage`. The app labels this with "Demo data for UI illustration only".
 - **Demo Fit scores.** The stand-in computes Fit with the team's Fit rules so the demo re-ranks when you change the radius. The real ranking will live only in `packages/core/waypoint_core/ranking.py`; the web components only display the `fit` and `fit_parts` they receive.
-- **Sign-in.** Sign up, log in and log out use Supabase Auth with email confirmation. Password reset is not built yet. Without the Supabase values in `apps/web/.env.local`, the app falls back to a local demo session.
+- **Sign-in.** Sign up, log in, log out and password reset use Supabase Auth with email confirmation. Without the Supabase values in `apps/web/.env.local`, the app falls back to a local demo session.
 - **Schematic map.** Coastline, river and streets are illustrative; distances and directions are real.
 - **No reminder emails yet.** The reminder job is built but no email has been sent: it needs `RESEND_API_KEY` and `MAIL_FROM`.
-- **No districts yet.** Until the kecamatan dataset is loaded, on-site listings go to the admin queue (`city_unmapped`) and setup cannot pick a home district.
+- **No listings extracted yet.** The free Gemma model on OpenRouter shares a rate limit with every free user and answered 429 on the first run; the Gemini fallback needs `GEMINI_API_KEY` and `GEMINI_MODEL`. The two UBM sources answered HTTP 523 (site unreachable) that day.
+- **Campus list.** 1,165 campuses come from Wikidata; PDDikti lists more, without coordinates. A missing campus can be added to Wikidata and the seed rebuilt, or the student can measure distance from home.
+- **Location matching.** On-site listings map to a kecamatan only when the page names it with its city, or the name is unique in Indonesia; otherwise they go to the admin queue (`city_unmapped`).
 
 ## Run it locally
 
@@ -45,7 +45,7 @@ corepack pnpm --filter web dev
 
 Open http://localhost:3000.
 
-**Accounts:** put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local` and add `http://localhost:3000/auth/callback` to the Supabase Auth redirect URLs, then sign up and confirm the email to run setup. With those values empty, log in with `rani@example.com` and any password to see the seeded demo profile.
+**Accounts:** put `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` in `apps/web/.env.local` and add `http://localhost:3000/**` (and your Vercel URL with `/**`) to the Supabase Auth redirect URLs, so both the confirmation link and the password-reset link (`/auth/callback?next=/reset-password`) are accepted, then sign up and confirm the email to run setup. With those values empty, log in with `rani@example.com` and any password to see the seeded demo profile.
 
 Add `?demo=slow`, `?demo=error` or `?demo=empty` to any app URL to see the waking-server notice, the error state with Retry, or the empty state.
 
@@ -56,6 +56,7 @@ Needs Python 3.12 and [uv](https://docs.astral.sh/uv/). Copy `.env.example` to `
 ```bash
 uv sync
 uv run python db/migrate.py status          # which migrations are applied
+uv run python db/migrate.py apply --yes     # apply pending migrations
 uv run python db/seeds/load.py --yes        # reference data and sources
 uv run fastapi dev apps/api/waypoint_api/main.py
 uv run waypoint-pipeline run --fixtures --dry-run
@@ -114,4 +115,6 @@ Fonts: Inter and Space Grotesk from Google Fonts (SIL Open Font License), loaded
 
 ## Third-party resources
 
+- **Region codes and kecamatan centroids.** [cahyadsn/wilayah](https://github.com/cahyadsn/wilayah) and [cahyadsn/wilayah_boundaries](https://github.com/cahyadsn/wilayah_boundaries) (MIT, Kepmendagri 2025 codes). Rebuild with `db/seeds/build_reference.py`.
+- **Campuses.** [Wikidata](https://www.wikidata.org/) (CC0): higher-education institutions in Indonesia with coordinates; the query is in `db/seeds/build_reference.py`.
 - **Design.** The UI follows the team's Dashboard mockup (`Main.dc.html`, `MainAuth.dc.html`). Icons are simple stroke SVGs drawn for this project.
