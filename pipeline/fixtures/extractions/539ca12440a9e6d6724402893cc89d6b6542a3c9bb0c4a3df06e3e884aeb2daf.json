@@ -1,0 +1,32 @@
+{
+  "items": [
+    {
+      "title": "Seminar Contoh: Analitik Data untuk Mahasiswa",
+      "category": "seminar",
+      "organizer": "Program Studi Contoh Informatika",
+      "mode": "online",
+      "city_text": null,
+      "venue_text": null,
+      "starts_on": "2026-12-19",
+      "ends_on": "2026-12-19",
+      "registration_deadline": "2026-12-18",
+      "summary": "Synthetic test seminar on data analytics and SQL basics for undergraduates.",
+      "requirements": "Open to active students of all majors.",
+      "fee": "Gratis",
+      "eligible_majors_text": [],
+      "min_semester": null,
+      "topic_tags": [
+        "data"
+      ],
+      "required_skill_tags": [
+        "sql"
+      ],
+      "detail_url": null,
+      "evidence": {
+        "title": "Seminar Contoh: Analitik Data untuk Mahasiswa",
+        "registration_deadline": "Batas pendaftaran 18 Desember 2026",
+        "organizer": "Program Studi Contoh Informatika"
+      }
+    }
+  ]
+}

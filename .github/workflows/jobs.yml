@@ -1,0 +1,39 @@
+name: jobs
+
+on:
+  schedule:
+    - cron: "5 17 * * *" # 00:05 WIB: expire past deadlines, retry pending account deletions
+    - cron: "0 0 * * *" # 07:00 WIB: reminders
+  workflow_dispatch:
+    inputs:
+      job:
+        description: expire or reminders
+        required: true
+        default: expire
+
+permissions:
+  contents: read
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen --no-dev
+      - name: Pick the job
+        id: pick
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then echo "job=${{ inputs.job }}" >> "$GITHUB_OUTPUT";
+          elif [ "${{ github.event.schedule }}" = "5 17 * * *" ]; then echo "job=expire" >> "$GITHUB_OUTPUT";
+          else echo "job=reminders" >> "$GITHUB_OUTPUT"; fi
+      - run: uv run waypoint-pipeline ${{ steps.pick.outputs.job }}
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
+          MAIL_FROM: ${{ vars.MAIL_FROM }}
+          REMINDER_LINK_HMAC_KEY: ${{ secrets.REMINDER_LINK_HMAC_KEY }}
+          WEB_ORIGIN: ${{ vars.WEB_ORIGIN }}
