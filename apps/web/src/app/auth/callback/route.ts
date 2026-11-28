@@ -3,7 +3,10 @@ import type { EmailOtpType } from "@supabase/supabase-js";
 import { supabaseServer } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/supabase/env";
 
-/** Target of the confirmation email: confirmed → setup step 1; expired → log in with a message. */
+// Only these pages may follow a link; anything else in ?next= is ignored (no open redirect).
+const NEXT_ALLOWED = new Set(["/reset-password"]);
+
+/** Target of the confirmation and password-reset emails: confirmed → setup step 1, reset → new password; expired → log in with a message. */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const fail = NextResponse.redirect(new URL("/login?error=link_expired", url.origin));
@@ -20,5 +23,7 @@ export async function GET(request: NextRequest) {
       ? await supabase.auth.verifyOtp({ token_hash: tokenHash, type })
       : { error: new Error("missing code") };
 
-  return error ? fail : NextResponse.redirect(new URL("/setup", url.origin));
+  if (error) return type === "recovery" || url.searchParams.get("next") ? NextResponse.redirect(new URL("/forgot-password?error=link_expired", url.origin)) : fail;
+  const next = url.searchParams.get("next") ?? (type === "recovery" ? "/reset-password" : "");
+  return NextResponse.redirect(new URL(NEXT_ALLOWED.has(next) ? next : "/setup", url.origin));
 }

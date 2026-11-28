@@ -3,6 +3,7 @@
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useRef, useState } from "react";
 import { OpportunityCard } from "@/components/feed/opportunity-card";
+import { RateTopFive } from "@/components/pilot/rate-top-five";
 import { Button, ButtonLink } from "@/components/ui/button";
 import { CategoryTab } from "@/components/ui/chips";
 import { GlassPanel } from "@/components/ui/glass-panel";
@@ -10,7 +11,17 @@ import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/states";
 import { CATEGORIES, category as categorySchema, isDemo, type Category, type FeedItem } from "@/lib/api";
 import { CAT } from "@/lib/categories";
 import { useProfileView } from "@/lib/hooks/profile";
-import { useFeed, useNotRelevant, useToggleSave, useWaking } from "@/lib/hooks/queries";
+import { useFeed, useImpression, useNotRelevant, useToggleSave, useWaking } from "@/lib/hooks/queries";
+
+/** Card wrapper; for pilot participants it records the first time the card was seen (Data.md § 7 impressions). */
+function Seen({ id, track, children }: { id: string; track: boolean; children: React.ReactNode }) {
+  const ref = useImpression(id, track);
+  return (
+    <div ref={ref} id={`card-${id}`} className="min-w-0 scroll-mt-6">
+      {children}
+    </div>
+  );
+}
 
 export default function FeedPage() {
   return (
@@ -74,7 +85,12 @@ function Feed() {
               : "Loading your ranked feed"}
           </div>
         </div>
-        <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] text-ink2">Highest Fit first, then outside your radius, then not open to you</div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] text-ink2">Highest Fit first, then outside your radius, then not open to you</div>
+          <ButtonLink href="/submit" size="sm" className="!rounded-sm !text-link">
+            Submit a listing
+          </ButtonLink>
+        </div>
       </div>
 
       <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2.5">
@@ -129,7 +145,9 @@ function Feed() {
                     Clear search
                   </Button>
                 )}
-                <ButtonLink href="/radius" variant={q ? "ghost" : "primary"}>Adjust radius</ButtonLink>
+                <ButtonLink href="/radius" variant={q ? "ghost" : "primary"}>
+                  Adjust radius
+                </ButtonLink>
               </div>
             }
           />
@@ -147,10 +165,11 @@ function Feed() {
         )
       ) : (
         <>
+          <RateTopFive me={me} items={items} />
           {inCount === 0 && <div className="inset rounded-field px-3 py-2.5 text-[13px] text-ink2">Nothing within {me.radius_km} km. Online items and farther ones are below.</div>}
           <div className="grid items-start gap-4" style={{ gridTemplateColumns: "repeat(auto-fill, minmax(min(380px, 100%), 1fr))" }}>
             {items.map((x) => (
-              <div key={x.id} id={`card-${x.id}`} className="min-w-0 scroll-mt-6">
+              <Seen key={x.id} id={x.id} track={!!me.pilot}>
                 <OpportunityCard
                   item={x}
                   origin={originWord}
@@ -163,7 +182,7 @@ function Feed() {
                     notRelevant.mutate({ item: x });
                   }}
                 />
-              </div>
+              </Seen>
             ))}
           </div>
         </>

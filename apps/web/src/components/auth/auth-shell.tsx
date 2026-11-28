@@ -31,6 +31,7 @@ export function AuthShell({ children, preview }: { children: ReactNode; preview:
             items={[]}
             anchor={preview.anchor}
             origin={preview.origin}
+            campus={preview.originKind === "campus" ? preview.anchor : null}
             originKind={preview.originKind}
             homeLabel={preview.homeLabel}
             radiusKm={preview.radiusKm}

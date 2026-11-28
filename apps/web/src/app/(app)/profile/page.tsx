@@ -3,9 +3,11 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PilotSection } from "@/components/pilot/pilot-section";
+import { CampusPicker } from "@/components/shell/place-pickers";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/chips";
-import { Field, Select } from "@/components/ui/form";
+import { Select } from "@/components/ui/form";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { api, ApiError, CATEGORIES, type Category } from "@/lib/api";
 import { signOut } from "@/lib/auth";
@@ -21,6 +23,7 @@ export default function ProfilePage() {
   const patch = usePatchMe();
   const reset = useResetLearned();
   const [lookingError, setLookingError] = useState(false);
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [confirm, setConfirm] = useState("");
   const [deleteError, setDeleteError] = useState<string>();
   const [deleting, setDeleting] = useState(false);
@@ -43,8 +46,9 @@ export default function ProfilePage() {
     setDeleteError(undefined);
     try {
       await api.deleteMe(confirm);
+      await signOut();
       qc.clear();
-      router.replace("/login");
+      router.replace("/login?deleted=1");
     } catch (e) {
       setDeleteError(e instanceof ApiError ? e.message : "Couldn't reach the server. Try again.");
     } finally {
@@ -52,6 +56,7 @@ export default function ProfilePage() {
     }
   };
 
+  const deleteReady = confirm.trim().toLowerCase() === me.email.toLowerCase();
   const section = "flex flex-col gap-2.5";
   const heading = "text-[15px] font-bold";
 
@@ -78,7 +83,7 @@ export default function ProfilePage() {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
             <Select label="Major" value={String(me.major_id)} onChange={(e) => patch.mutate({ major_id: Number(e.target.value) })} options={(ref.majors.data ?? []).map((m) => ({ value: String(m.id), label: m.name }))} />
             <Select label="Semester" value={String(me.semester)} onChange={(e) => patch.mutate({ semester: Number(e.target.value) })} options={Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }))} />
-            <Select label="Campus" value={String(me.campus_id ?? "")} onChange={(e) => patch.mutate({ campus_id: Number(e.target.value) })} options={(ref.campuses.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
+            <CampusPicker campuses={ref.campuses.data ?? []} value={me.campus_id} onChange={(campus_id) => patch.mutate({ campus_id })} />
           </div>
         </div>
 
@@ -109,6 +114,57 @@ export default function ProfilePage() {
             </div>
           </div>
         ))}
+
+        <PilotSection me={me} />
+
+        <div className="flex flex-col gap-2.5 rounded-[16px] border p-4" style={{ borderColor: "var(--danger-solid)" }}>
+          <h2 className="m-0 text-[15px] font-bold text-warn">Delete account</h2>
+          <p className="m-0 text-[13px] leading-[1.55] text-muted">Removes your profile, saved items, reminders and feedback right away. This can&apos;t be undone.</p>
+          {deleteOpen ? (
+            <>
+              <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink2">
+                Type {me.email} to confirm
+                <input
+                  value={confirm}
+                  onChange={(e) => setConfirm(e.target.value)}
+                  autoComplete="off"
+                  aria-invalid={!!deleteError}
+                  className="box-border h-[42px] rounded-field border border-line bg-inset2 px-3 font-[inherit] text-sm text-ink"
+                />
+              </label>
+              {deleteError && (
+                <div role="alert" className="text-[13px] text-warn">
+                  {deleteError}
+                </div>
+              )}
+              <div className="flex flex-wrap gap-2.5">
+                <Button
+                  onClick={doDelete}
+                  disabled={!deleteReady}
+                  loading={deleting}
+                  className="!border-0 font-bold !text-[var(--on-danger)] disabled:!opacity-100"
+                  style={{ background: deleteReady ? "var(--danger-solid)" : "var(--swOff)" }}
+                >
+                  Delete my account
+                </Button>
+                <Button
+                  variant="quiet"
+                  onClick={() => {
+                    setDeleteOpen(false);
+                    setConfirm("");
+                    setDeleteError(undefined);
+                  }}
+                >
+                  Cancel
+                </Button>
+              </div>
+            </>
+          ) : (
+            <Button className="self-start !text-warn" style={{ borderColor: "var(--danger-solid)" }} onClick={() => setDeleteOpen(true)}>
+              Delete account…
+            </Button>
+          )}
+        </div>
       </GlassPanel>
 
       <div className="flex flex-[1_1_340px] flex-col gap-6">
@@ -140,18 +196,6 @@ export default function ProfilePage() {
           </Button>
         </GlassPanel>
 
-        <GlassPanel as="section" aria-labelledby="danger-title" className="gap-3 p-6 max-[760px]:p-4" style={{ borderColor: "var(--warn)" }}>
-          <h2 id="danger-title" className="m-0 font-heading text-[22px] tracking-[-0.5px]">
-            Danger zone
-          </h2>
-          <p className="m-0 text-[13px] leading-[1.55] text-muted">
-            Delete your account and everything Waypoint stores about you: profile, saved items, reminders and feedback. This can&apos;t be undone.
-          </p>
-          <Field label="Type your email to confirm" type="email" autoComplete="off" value={confirm} onChange={(e) => setConfirm(e.target.value)} error={deleteError} />
-          <Button variant="ghost" className="self-start !border-[var(--warn)] !text-warn" disabled={confirm.trim().toLowerCase() !== me.email.toLowerCase()} loading={deleting} onClick={doDelete}>
-            Delete account
-          </Button>
-        </GlassPanel>
       </div>
     </div>
   );

@@ -1,0 +1,22 @@
+id,slug,label,kind
+1,software,Software,interest
+2,data,Data,interest
+3,cyber_security,Cyber security,interest
+4,ai,AI,interest
+5,ui_ux,UI/UX,interest
+6,research,Research,interest
+7,marketing,Marketing,interest
+8,finance,Finance,interest
+9,design,Design,interest
+10,public_policy,Public policy,interest
+11,accounting,Accounting,interest
+12,entrepreneurship,Entrepreneurship,interest
+101,javascript,JavaScript,skill
+102,python,Python,skill
+103,sql,SQL,skill
+104,figma,Figma,skill
+105,excel,Excel,skill
+106,canva,Canva,skill
+107,public_speaking,Public speaking,skill
+108,networking,Networking,skill
+109,copywriting,Copywriting,skill

@@ -1,0 +1,33 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+      - run: uv sync --frozen
+      - run: uv run ruff check . && uv run ruff format --check . && uv run mypy packages/core
+      - run: uv run pytest
+      - name: No table outside schema app
+        run: |
+          if grep -Eiq "create table +(if not exists +)?(public\.|\"?[a-z_]+\"? *\()" supabase/migrations/*.sql; then
+            echo "A migration creates a table outside schema app (AGENTS.md § 12.8)"; exit 1; fi
+
+  web:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: corepack enable && corepack pnpm install --frozen-lockfile
+      - run: corepack pnpm --filter web lint && corepack pnpm --filter web typecheck && corepack pnpm --filter web test

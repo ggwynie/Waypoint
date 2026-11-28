@@ -12,6 +12,9 @@ const item: FeedItem = {
   category: "internship",
   organizer: "Startup · 3 months",
   mode: "onsite",
+  venue_text: "Startup office",
+  requirements: "Semester 7+, Computer Science; portfolio with one web project",
+  fee: "Free to apply",
   registration_deadline: "2026-12-02T16:59:59Z",
   days_left: 5,
   distance_km: 6,
@@ -54,7 +57,7 @@ describe("OpportunityCard", () => {
     expect(screen.getByText("Confirmed by 2 sources")).toBeInTheDocument();
     expect(screen.getByText(/5 days left/)).toBeInTheDocument();
     expect(screen.getByText(item.block_reason!)).toBeInTheDocument();
-    expect(screen.getByText("Checked 2 hours ago")).toBeInTheDocument();
+    expect(screen.getByText(/^Checked 2 hours ago/)).toBeInTheDocument();
     expect(screen.getByText("Semester 7+")).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "View original on careers.example.com" })).toHaveAttribute("rel", expect.stringContaining("noopener"));
   });

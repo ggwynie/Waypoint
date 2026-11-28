@@ -64,7 +64,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
   return (
     <div className="box-border flex min-h-screen items-stretch gap-6 p-6 max-[760px]:flex-col max-[760px]:gap-4 max-[760px]:p-4">
-      <NavRail initials={me.data ? initialsOf(me.data.display_name) : ""} />
+      <NavRail initials={me.data ? initialsOf(me.data.display_name) : ""} isAdmin={!!me.data?.is_admin} />
       <div className="flex min-w-0 flex-1 flex-col gap-6 max-[760px]:gap-4">
         <Suspense>
           <Header onHowFit={() => setHowFit(true)} hasUnread={unread} />

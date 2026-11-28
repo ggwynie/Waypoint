@@ -1,6 +1,6 @@
 "use client";
 
-import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from "react";
+import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
 const FIELD =
   "box-border h-[46px] w-full rounded-field border bg-inset2 px-3.5 font-[inherit] text-[15px] text-ink";
@@ -15,15 +15,20 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string };
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; description?: string };
 
-/** Field: visible label, error below with role="alert". */
-export function Field({ label, error, hint, className = "", ...rest }: FieldProps) {
+function Description({ text }: { text?: string }) {
+  return text ? <span className="text-xs font-normal text-muted">{text}</span> : null;
+}
+
+/** Visible label, optional description under it, error below with role="alert". */
+export function Field({ label, error, hint, description, className = "", ...rest }: FieldProps) {
   const id = useId();
   return (
     <>
       <label className={LABEL}>
         {label}
+        <Description text={description} />
         <input
           {...rest}
           aria-invalid={!!error}
@@ -39,6 +44,16 @@ export function Field({ label, error, hint, className = "", ...rest }: FieldProp
         </div>
       )}
     </>
+  );
+}
+
+export function TextArea({ label, description, ...rest }: TextareaHTMLAttributes<HTMLTextAreaElement> & { label: string; description?: string }) {
+  return (
+    <label className={LABEL}>
+      {label}
+      <Description text={description} />
+      <textarea {...rest} className="box-border min-h-[76px] w-full resize-y rounded-field border border-line bg-inset2 px-3.5 py-2.5 font-[inherit] text-[15px] text-ink" />
+    </label>
   );
 }
 

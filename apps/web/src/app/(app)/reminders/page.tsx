@@ -83,8 +83,10 @@ export default function RemindersPage() {
         <h2 className="m-0 font-heading text-[22px] tracking-[-0.5px]">How we remind you</h2>
         <Switch label="Email" sub={`To ${me.email}`} on={me.email_reminders} onToggle={() => patchMe.mutate({ email_reminders: !me.email_reminders })} />
         <Switch label="In-app" sub="Badge on the bell icon" on={me.in_app_reminders} onToggle={() => patchMe.mutate({ in_app_reminders: !me.in_app_reminders })} />
-        <Switch label="Combine into one email per day" sub="Avoids several emails on busy days" on={me.daily_digest} onToggle={() => patchMe.mutate({ daily_digest: !me.daily_digest })} />
-        <p className="m-0 text-[13px] leading-[1.55] text-muted">At most 3 reminders per item. WhatsApp and push notifications are planned for a later version.</p>
+        <div className="rounded-btn border border-chip bg-inset px-3.5 py-3 text-[13px] leading-[1.55] text-ink2">At most one email a day: reminders due on the same day are combined.</div>
+        <p className="m-0 text-[13px] leading-[1.55] text-muted">
+          Prefer your calendar? Use “Add to calendar” on a saved item for alerts 7, 3 and 1 days before. At most 3 reminders per item. WhatsApp reminders are being evaluated, not available yet.
+        </p>
       </GlassPanel>
     </div>
   );

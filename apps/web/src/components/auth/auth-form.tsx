@@ -20,12 +20,14 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [inbox, setInbox] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
+  const [deleted, setDeleted] = useState(false);
   const signup = mode === "signup";
 
-  // Coming back from an expired or used confirmation link.
   useEffect(() => {
-    if (new URLSearchParams(window.location.search).get("error") === "link_expired")
+    const params = new URLSearchParams(window.location.search);
+    if (params.get("error") === "link_expired")
       setServer({ field: "form", message: "This link expired. Enter your email and send a new one.", canResend: true });
+    setDeleted(params.get("deleted") === "1");
   }, []);
 
   async function resend() {
@@ -94,9 +96,19 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         <h1 className="m-0 font-heading text-4xl tracking-[-1px]">{signup ? "Create your account" : "Log in"}</h1>
         <div className="mt-1.5 text-[15px] text-muted2">{signup ? "Takes a minute. Then four short questions so your feed fits you." : "Pick up where you left off."}</div>
       </div>
+      {!signup && deleted && (
+        <div role="status" className="rounded-field border border-chip bg-inset px-3.5 py-2.5 text-sm text-ink2">
+          Your account and data were deleted.
+        </div>
+      )}
       {signup && <Field label="Full name" autoComplete="name" value={f.name} onChange={set("name")} error={errors.name} />}
       <Field label="Email" type="email" autoComplete="email" value={f.email} onChange={set("email")} error={errors.email} />
       <PasswordField label="Password" autoComplete={signup ? "new-password" : "current-password"} value={f.pass} onChange={set("pass")} error={errors.pass} hint={signup ? "At least 8 characters." : undefined} />
+      {!signup && (
+        <Link href="/forgot-password" className="-mt-2 self-start text-sm font-semibold text-link underline">
+          Forgot password?
+        </Link>
+      )}
       {server?.field === "form" && (
         <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-warn">
           {server.message}

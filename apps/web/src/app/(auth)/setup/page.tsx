@@ -5,9 +5,10 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
 import { AuthShell } from "@/components/auth/auth-shell";
 import { OriginFields } from "@/components/shell/location-fields";
+import { CampusPicker } from "@/components/shell/place-pickers";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/chips";
-import { RadioCards, RadiusControl, Select, Stepper } from "@/components/ui/form";
+import { RadiusControl, Select, Stepper } from "@/components/ui/form";
 import { api, ApiError, CATEGORIES, type Category, type DistanceOrigin, type FallbackMode } from "@/lib/api";
 import { currentSession, syncSession } from "@/lib/auth";
 import { CAT } from "@/lib/categories";
@@ -35,7 +36,10 @@ type Draft = {
   fallback_mode: FallbackMode;
   consent: boolean;
 };
-const EMPTY: Draft = { major_id: 1, semester: 5, campus_id: 1, looking_for: [...CATEGORIES], tags: [], distance_origin: "home", home_district_code: "pademangan", radius_km: 25, fallback_mode: "online_first", consent: false };
+// Campus and district cover all of Indonesia, so neither is preselected: 0 and "" mean "not picked yet".
+const EMPTY: Draft = { major_id: 1, semester: 5, campus_id: 0, looking_for: [...CATEGORIES], tags: [], distance_origin: "home", home_district_code: "", radius_km: 25, fallback_mode: "online_first", consent: false };
+// Map preview centre until a campus or district is picked (first pilot users are in Jakarta, proposal § 2).
+const PREVIEW_CENTRE = { lat: -6.2, lng: 106.82 };
 
 type Stored = { owner: string; step: number; draft: Partial<Draft> };
 
@@ -80,6 +84,8 @@ function Setup() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [consentError, setConsentError] = useState(false);
+  const [placeError, setPlaceError] = useState(false);
 
   const [owner, setOwner] = useState("");
   const redo = !!params.get("redo");
@@ -107,7 +113,7 @@ function Setup() {
   useEffect(() => {
     if (!redo || !me.data || touched) return;
     const m = me.data;
-    setD({ ...EMPTY, major_id: m.major_id, semester: m.semester, campus_id: m.campus_id ?? 1, looking_for: m.looking_for, tags: m.tags, distance_origin: m.distance_origin, home_district_code: m.home_district_code ?? EMPTY.home_district_code, radius_km: m.radius_km, fallback_mode: m.fallback_mode, consent: !!m.consent_version });
+    setD({ ...EMPTY, major_id: m.major_id, semester: m.semester, campus_id: m.campus_id ?? 0, looking_for: m.looking_for, tags: m.tags, distance_origin: m.distance_origin, home_district_code: m.home_district_code ?? EMPTY.home_district_code, radius_km: m.radius_km, fallback_mode: m.fallback_mode, consent: !!m.consent_version });
   }, [redo, me.data, touched]);
 
   const update = (patch: Partial<Draft>) => {
@@ -136,7 +142,9 @@ function Setup() {
   const campus = ref.campuses.data?.find((c) => c.id === d.campus_id);
   const district = ref.districts.data?.find((x) => x.code === d.home_district_code);
   const origin = d.distance_origin === "home" ? district : campus;
-  const anchor = campus ? { lat: campus.lat, lng: campus.lng } : { lat: 0, lng: 0 };
+  const anchor = campus ? { lat: campus.lat, lng: campus.lng } : district ? { lat: district.lat, lng: district.lng } : PREVIEW_CENTRE;
+  const campusMissing = !campus;
+  const districtMissing = d.distance_origin === "home" && !district;
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
 
   async function finish() {
@@ -151,7 +159,7 @@ function Setup() {
         looking_for: d.looking_for,
         tags: d.tags,
         distance_origin: d.distance_origin,
-        home_district_code: d.home_district_code,
+        home_district_code: d.home_district_code || null,
         radius_km: d.radius_km,
         fallback_mode: d.fallback_mode,
         // The theme on screen now (system or picked) becomes profiles.theme.
@@ -183,8 +191,14 @@ function Setup() {
   }
 
   const next = () => {
+    if (step === 1 && campusMissing) return setPlaceError(true);
     if (step === 2 && lookingNone) return;
-    if (step === 4) return void finish();
+    if (step === 4) {
+      if (districtMissing) return setPlaceError(true);
+      if (!d.consent) return setConsentError(true);
+      return void finish();
+    }
+    setPlaceError(false);
     goStep(step + 1);
   };
 
@@ -211,7 +225,15 @@ function Setup() {
           <div className="grid gap-3" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(180px, 1fr))" }}>
             <Select label="Major" value={String(d.major_id)} onChange={(e) => update({ major_id: Number(e.target.value) })} options={(ref.majors.data ?? []).map((m) => ({ value: String(m.id), label: m.name }))} />
             <Select label="Semester" value={String(d.semester)} onChange={(e) => update({ semester: Number(e.target.value) })} options={Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }))} />
-            <Select label="Campus" value={String(d.campus_id)} onChange={(e) => update({ campus_id: Number(e.target.value) })} options={(ref.campuses.data ?? []).map((c) => ({ value: String(c.id), label: c.name }))} />
+            <CampusPicker
+              campuses={ref.campuses.data ?? []}
+              value={d.campus_id || null}
+              onChange={(campus_id) => {
+                update({ campus_id });
+                setPlaceError(false);
+              }}
+              error={(placeError && campusMissing) || fieldErrors.campus_id ? (fieldErrors.campus_id ?? "Pick your campus to continue.") : undefined}
+            />
           </div>
         )}
 
@@ -250,22 +272,34 @@ function Setup() {
           <>
             <RadiusControl value={d.radius_km} onChange={(radius_km) => update({ radius_km })} />
             {fieldErrors.radius_km && <div role="alert" className="-mt-2 text-[13px] text-warn">{fieldErrors.radius_km}</div>}
-            <OriginFields origin={d.distance_origin} districtCode={d.home_district_code} campus={campus} districts={ref.districts.data ?? []} onOrigin={(distance_origin) => update({ distance_origin })} onDistrict={(home_district_code) => update({ home_district_code })} />
-            <RadioCards
-              label="If nothing is within range, show me"
-              legend={<div className="text-sm font-semibold">If nothing is within range, show me</div>}
-              value={d.fallback_mode}
-              onChange={(fallback_mode) => update({ fallback_mode })}
-              options={[
-                { value: "online_first", title: "Online first", sub: "Then the rest beyond your radius, by Fit" },
-                { value: "nearest_first", title: "Nearest first", sub: `Beyond ${d.radius_km} km, closest first` },
-                { value: "radius_only", title: "Only within my radius", sub: "Hide everything farther" },
-              ]}
+            <OriginFields
+              origin={d.distance_origin}
+              districtCode={d.home_district_code}
+              campus={campus}
+              districts={ref.districts.data ?? []}
+              onOrigin={(distance_origin) => update({ distance_origin })}
+              onDistrict={(home_district_code) => {
+                update({ home_district_code });
+                setPlaceError(false);
+              }}
+              districtError={(placeError && districtMissing) || fieldErrors.home_district_code ? (fieldErrors.home_district_code ?? "Pick your home district, or measure from campus.") : undefined}
             />
-            <div className="inset flex flex-col gap-2 rounded-btn px-3.5 py-3 text-sm leading-normal">
+            <div className="inset flex flex-col gap-2 rounded-btn p-3.5 text-[13px] leading-[1.55] text-ink2">
               <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={d.consent} onChange={(e) => update({ consent: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0" style={{ accentColor: "var(--cat-internship)" }} />
-                <span>I agree that Waypoint stores my major, semester, campus, district, interests and skills to rank opportunities for me.</span>
+                <input
+                  type="checkbox"
+                  checked={d.consent}
+                  onChange={(e) => {
+                    update({ consent: e.target.checked });
+                    setConsentError(false);
+                  }}
+                  aria-invalid={consentError && !d.consent}
+                  className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded-[6px]"
+                  style={{ accentColor: "var(--cat-internship)" }}
+                />
+                <span>
+                  I agree that Waypoint stores my major, semester, campus, home district, radius, interests and skills to rank opportunities and send reminders. Nothing else is collected, and I can delete my account at any time.
+                </span>
               </label>
               <details className="pl-8">
                 <summary className="cursor-pointer font-semibold text-link">What we store and why</summary>
@@ -278,6 +312,11 @@ function Setup() {
                 </ul>
               </details>
             </div>
+            {consentError && !d.consent && (
+              <div role="alert" className="-mt-1 text-[13px] text-warn">
+                Tick the box to finish setup. We can&apos;t rank anything for you without it.
+              </div>
+            )}
           </>
         )}
 
@@ -297,11 +336,10 @@ function Setup() {
               Back
             </Button>
           )}
-          <Button variant="primary" size="lg" className="flex-1" onClick={next} loading={busy} disabled={(step === 2 && lookingNone) || (step === 4 && !d.consent)}>
+          <Button variant="primary" size="lg" className="flex-1" onClick={next} loading={busy} disabled={step === 2 && lookingNone}>
             {step === 4 ? "Finish setup" : "Continue"}
           </Button>
         </div>
-        {step === 4 && !d.consent && <div className="-mt-2 text-xs text-muted">Tick the agreement above to finish setup.</div>}
       </div>
     </AuthShell>
   );

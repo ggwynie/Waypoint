@@ -9,7 +9,7 @@ const RULES = [
   { key: "match", max: 30, text: "30 × the share of the item’s topics and required skills you have. Topics you marked Not relevant count less for about two weeks." },
   { key: "distance", max: 20, text: "From your home or campus, your choice. Online: 20. Inside your radius: 20 × (1 − 0.5 × km/radius). Outside: 20 × 0.25 × radius/km." },
   { key: "prep_time", max: 10, text: "7 to 30 days left: 10. More than 30: 7. 3 to 6 days: 6. Under 3 days: 2." },
-  { key: "trust", max: 10, text: "Official source: 10. Confirmed by 2 sources: 8. Reviewed by admin: 6." },
+  { key: "trust", max: 10, text: "Official source: 10. Confirmed by 2 sources: 8. Reviewed by admin (one non-official source or a submission): 6." },
 ] as const;
 
 /** HowFitDialog. */

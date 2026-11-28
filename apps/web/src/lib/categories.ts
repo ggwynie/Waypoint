@@ -8,6 +8,9 @@ export const CAT: Record<Category, { css: string; chipBg: string; label: string;
   competition: { css: "competition", chipBg: "var(--catC)", label: "COMPETITION", name: "Competitions", letter: "C", icon: "M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM7 6H4a3 3 0 0 0 3 4M17 6h3a3 3 0 0 1-3 4" },
 };
 
+/** Singular names for one item ("Internship"), where CAT.name is the plural list label. */
+export const CAT_ONE: Record<Category, string> = { internship: "Internship", seminar: "Seminar", call_for_papers: "Call for papers", competition: "Competition" };
+
 export const catColor = (c: Category) => `var(--cat-${CAT[c].css})`;
 export const catText = (c: Category) => `var(--cat-${CAT[c].css}-text)`;
 export const catInk = (c: Category) => `var(--cat-${CAT[c].css}-ink)`;

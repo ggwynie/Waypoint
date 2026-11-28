@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, ApiError, type FeedItem, type FeedQuery, type MePatch, type SavedItem, type SavedPatch } from "@/lib/api";
+import { api, ApiError, type FeedItem, type FeedQuery, type Me, type MePatch, type QueueItem, type SavedItem, type SavedPatch, type SubmissionInput } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import { formatDay } from "@/lib/format";
 
@@ -12,6 +12,9 @@ export const keys = {
   saved: ["saved"] as const,
   reminders: ["reminders"] as const,
   ref: (name: string) => ["ref", name] as const,
+  submissions: ["submissions"] as const,
+  queue: ["admin", "queue"] as const,
+  sources: ["admin", "sources"] as const,
 };
 
 const retry = (count: number, err: unknown) => !(err instanceof ApiError && err.status < 500 && err.status !== 0) && count < 1;
@@ -152,4 +155,98 @@ export function useResetLearned() {
     },
     onError: () => toast("Couldn't reset. Try again."),
   });
+}
+
+export const useMySubmissions = () => useQuery({ queryKey: keys.submissions, queryFn: () => api.mySubmissions(), retry });
+export const useAdminQueue = () => useQuery({ queryKey: keys.queue, queryFn: () => api.adminQueue(), retry });
+export const useAdminSources = () => useQuery({ queryKey: keys.sources, queryFn: () => api.adminSources(), retry });
+
+/** Errors are returned to the form, which shows them inline (§ 11 Submit a listing). */
+export function useSubmitListing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SubmissionInput) => api.submit(body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.submissions });
+      qc.invalidateQueries({ queryKey: keys.queue });
+    },
+  });
+}
+
+export function useDecide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (d: { item: QueueItem; approve: true; requirements: string | null; fee: string | null } | { item: QueueItem; approve: false; reason: string }) =>
+      d.approve ? api.approve(d.item, { requirements: d.requirements, fee: d.fee }) : api.reject(d.item, d.reason),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.queue });
+      qc.invalidateQueries({ queryKey: keys.submissions });
+      qc.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+}
+
+export function useSetSourceStatus() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: "ok" | "disabled" }) => api.setSourceStatus(id, status),
+    onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't update the source. Try again."),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.sources }),
+  });
+}
+
+/* Pilot (Data.md § 7, proposal § 6.5). Ratings and impressions are sent only for students who joined it. */
+export const PILOT_CONSENT_VERSION = "pilot-2026-12-v1";
+
+export function usePilot() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const onSuccess = (me: Me) => qc.setQueryData(keys.me, me);
+  const onError = (e: unknown) => toast(e instanceof ApiError ? e.message : "Couldn't save that. Try again.");
+  return {
+    join: useMutation({ mutationFn: () => api.joinPilot(PILOT_CONSENT_VERSION), onSuccess, onError }),
+    keep: useMutation({ mutationFn: (keep: boolean) => api.patchPilot(keep), onSuccess, onError }),
+  };
+}
+
+export function useRate() {
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, rank, relevant }: { id: string; rank: number; relevant: boolean }) => api.rate(id, rank, relevant),
+    onError: () => toast("Couldn't save your rating. Try again."),
+  });
+}
+
+const seenThisVisit = new Set<string>();
+
+/** "First seen": once a card has been at least half visible for a second (Data.md § 7 impressions). Best effort, never shown. */
+export function useImpression(id: string, enabled: boolean) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!enabled || !el || seenThisVisit.has(id) || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          timer ??= setTimeout(() => {
+            if (seenThisVisit.has(id)) return;
+            seenThisVisit.add(id);
+            io.disconnect();
+            api.impression(id).catch(() => seenThisVisit.delete(id));
+          }, 1000);
+        } else if (timer) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+      },
+      { threshold: [0, 0.5, 1] },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (timer) clearTimeout(timer);
+    };
+  }, [id, enabled, el]);
+  return setEl;
 }

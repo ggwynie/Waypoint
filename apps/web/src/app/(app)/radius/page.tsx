@@ -2,14 +2,14 @@
 
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
-import { CityMap3D, MapSelectedCard } from "@/components/map/city-map-3d";
+import { CityMap3D } from "@/components/map/city-map-3d";
 import { OriginFields } from "@/components/shell/location-fields";
 import { RadioCards, RadiusControl } from "@/components/ui/form";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { ErrorState, InlineNote, Skeleton } from "@/components/ui/states";
 import type { FallbackMode, FeedItem } from "@/lib/api";
 import { useProfileView } from "@/lib/hooks/profile";
-import { useFeed, usePatchMe } from "@/lib/hooks/queries";
+import { useFeed, usePatchMe, useToggleSave } from "@/lib/hooks/queries";
 
 function fallbackNote(items: FeedItem[], mode: FallbackMode, R: number) {
   const beyond = items.filter((x) => x.mode !== "online" && x.distance_km !== null && !x.in_radius);
@@ -26,6 +26,7 @@ export default function RadiusPage() {
   const { me, campus, district, originWord, ref } = useProfileView();
   const feed = useFeed();
   const patch = usePatchMe();
+  const toggleSave = useToggleSave();
   const [draft, setDraft] = useState<number | null>(null);
   const [sel, setSel] = useState<string | null>(null);
 
@@ -41,8 +42,7 @@ export default function RadiusPage() {
   const items = feed.data ?? [];
   const onsite = items.filter((x) => x.distance_km !== null);
   const within = onsite.filter((x) => x.in_radius).length;
-  const onMap = items.filter((x) => x.mode !== "online" && x.lat !== null);
-  const selected = onMap.find((x) => x.id === sel) ?? onMap.find((x) => x.eligible && x.in_radius) ?? onMap[0] ?? null;
+  const selectedId = sel;
 
   return (
     <div className="flex flex-wrap items-stretch gap-6">
@@ -54,7 +54,7 @@ export default function RadiusPage() {
           </div>
         </div>
         {feed.isPending ? (
-          <Skeleton className="h-[500px]" />
+          <Skeleton className="h-[520px]" />
         ) : feed.isError ? (
           <ErrorState text="Couldn't load opportunities." onRetry={() => feed.refetch()} retrying={feed.isFetching} />
         ) : (
@@ -65,13 +65,14 @@ export default function RadiusPage() {
             originKind={originWord}
             homeLabel={district?.name}
             radiusKm={R}
-            selectedId={selected?.id ?? null}
+            campus={me.campus}
+            selectedId={selectedId}
             onSelect={setSel}
-            height={500}
+            height={520}
             ringChip
-          >
-            {selected && <MapSelectedCard item={selected} origin={originWord} onWhy={() => router.push(`/feed?open=${selected.id}`)} />}
-          </CityMap3D>
+            onWhy={(item) => router.push(`/feed?open=${encodeURIComponent(item.id)}`)}
+            onToggleSave={(item) => toggleSave.mutate({ item, save: !item.is_saved })}
+          />
         )}
         <div className="-mt-2 text-xs text-faint">Schematic map. Distances are real; streets are illustrative.</div>
       </GlassPanel>
