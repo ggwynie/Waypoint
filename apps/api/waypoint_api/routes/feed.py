@@ -30,13 +30,6 @@ def feed(
     return ranked_feed(db, user.id, category, q, limit)
 
 
-@router.get("/map")
-def map_items(user: CurrentUser, db: Db) -> list[FeedItem]:
-    """Same ranking as the feed, limited to listings with a map position."""
-    limiter.hit("feed", user.id)
-    return [x for x in ranked_feed(db, user.id, None, None, 100) if x.lat is not None and x.mode != "online"]
-
-
 @router.get("/opportunities/{opportunity_id}")
 def opportunity(opportunity_id: str, user: CurrentUser, db: Db) -> FeedItem:
     r = listing_row(db, user.id, opportunity_id)
