@@ -1,0 +1,13 @@
+[project]
+name = "waypoint-core"
+version = "0.1.0"
+description = "Waypoint shared models, enums and the Fit ranking"
+requires-python = ">=3.12"
+dependencies = ["pydantic>=2.9"]
+
+[build-system]
+requires = ["hatchling>=1.25"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["waypoint_core"]
