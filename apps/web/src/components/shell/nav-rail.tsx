@@ -8,7 +8,7 @@ const ITEMS = [
   { href: "/home", label: "Home", title: "Dashboard", Icon: PulseIcon },
   { href: "/feed", label: "Feed", title: "All opportunities", Icon: ListIcon },
   { href: "/saved", label: "Saved", title: "Saved", Icon: BookmarkIcon },
-  { href: "/reminders", label: "Reminders", title: "Reminders", Icon: CalendarIcon },
+  { href: "/reminders", label: "Reminders", short: "Alerts", title: "Reminders", Icon: CalendarIcon },
   { href: "/radius", label: "Radius", title: "Radius and location", Icon: PinIcon },
 ];
 
@@ -52,13 +52,22 @@ export function NavRail({ initials, isAdmin }: { initials: string; isAdmin: bool
       </span>
       <span aria-hidden="true" className="hidden h-px w-8 bg-line2 min-[761px]:mt-1 min-[761px]:mb-1 min-[761px]:block" />
 
-      {ITEMS.map(({ href, label, title, Icon }) => {
+      {ITEMS.map(({ href, label, short, title, Icon }) => {
         const on = path === href;
         return (
           <Link key={href} href={href} title={title} aria-current={on ? "page" : undefined} className={ITEM} style={itemStyle(on)}>
             <Indicator on={on} />
             <Icon size={22} />
-            <span className={`max-w-full truncate text-[11px] leading-none max-[760px]:text-[10px] max-[760px]:tracking-[-0.2px] ${on ? "font-bold" : "font-semibold"}`}>{label}</span>
+            <span className={`max-w-full truncate text-[11px] leading-none max-[760px]:text-[10px] max-[760px]:tracking-[-0.2px] ${on ? "font-bold" : "font-semibold"}`}>
+              {short ? (
+                <>
+                  <span className="max-[760px]:hidden">{label}</span>
+                  <span className="min-[761px]:hidden">{short}</span>
+                </>
+              ) : (
+                label
+              )}
+            </span>
           </Link>
         );
       })}

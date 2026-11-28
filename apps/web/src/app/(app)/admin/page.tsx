@@ -40,7 +40,7 @@ export default function AdminPage() {
 
   return (
     <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
+      <GlassPanel className="!flex-row flex-wrap items-end justify-between gap-4 p-7 max-[760px]:p-4">
         <div>
           <h1 className="m-0 font-heading text-[34px] tracking-[-1px]">Admin</h1>
           <p className="m-0 mt-1 text-sm text-muted2">Review listings before students see them, and keep an eye on the sources.</p>
@@ -60,7 +60,7 @@ export default function AdminPage() {
             </button>
           ))}
         </div>
-      </div>
+      </GlassPanel>
       {tab === "queue" ? <Queue /> : <Sources />}
     </div>
   );
@@ -137,6 +137,8 @@ function QueueCard({ item }: { item: QueueItem }) {
     decide.mutate({ item, approve: false, reason: full }, { onSuccess: () => toast(`Rejected “${item.title}”.`), onError: fail });
   };
 
+  // The duplicate banner below already names the other listing.
+  const chips = item.reasons.filter((r) => !(r === "possible_duplicate" && item.duplicate_of));
   return (
     <GlassPanel as="article" aria-label={item.title} className="gap-4 p-5 max-[760px]:p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
@@ -154,13 +156,15 @@ function QueueCard({ item }: { item: QueueItem }) {
         </span>
       </div>
 
-      <div className="flex flex-wrap gap-1.5">
-        {item.reasons.map((r) => (
-          <span key={r} className="rounded-pill border border-line px-2.5 py-0.5 text-xs text-ink2">
-            {REASON_LABEL[r]}
-          </span>
-        ))}
-      </div>
+      {chips.length > 0 && (
+        <div className="flex flex-wrap gap-1.5">
+          {chips.map((r) => (
+            <span key={r} className="rounded-pill border border-line px-2.5 py-0.5 text-xs text-ink2">
+              {REASON_LABEL[r]}
+            </span>
+          ))}
+        </div>
+      )}
 
       {otherDates.length > 0 && (
         <p role="note" className="m-0 rounded-sm px-3 py-2 text-[13px] font-semibold" style={{ background: "var(--warnBg)", color: "var(--warn)" }}>

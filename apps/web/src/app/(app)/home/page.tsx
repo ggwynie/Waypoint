@@ -49,7 +49,11 @@ export default function HomePage() {
   // Nothing is selected on load so the map stays visible; a pin or a list row opens the card.
   const selectedId = sel;
   const explain = (item: FeedItem) => router.push(`/feed?open=${encodeURIComponent(item.id)}`);
-  const setOrigin = (distance_origin: DistanceOrigin) => distance_origin !== me.distance_origin && patch.mutate({ distance_origin });
+  const setOrigin = (distance_origin: DistanceOrigin) => {
+    if (distance_origin === me.distance_origin) return;
+    if (distance_origin === "home" && !me.home_district_code) return router.push("/radius?origin=home");
+    patch.mutate({ distance_origin });
+  };
   const listed = [...onMap].sort((a, b) => Number(!a.in_radius || !a.eligible) - Number(!b.in_radius || !b.eligible) || b.fit - a.fit);
 
   return (
@@ -250,7 +254,7 @@ export default function HomePage() {
             <h2 id="dl-h" className="m-0 font-heading text-[22px]">
               Upcoming deadlines
             </h2>
-            <ButtonLink href="/saved" variant="link" className="!text-[13px] !font-normal">
+            <ButtonLink href="/saved" variant="link" className="shrink-0 whitespace-nowrap !text-[13px] !font-normal">
               Open saved
             </ButtonLink>
           </div>

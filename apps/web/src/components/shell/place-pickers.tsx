@@ -78,8 +78,8 @@ export function CampusPicker({ campuses, value, onChange, error }: { campuses: C
 
   return (
     <div className="flex flex-col gap-2" style={{ gridColumn: "1 / -1" }}>
-      <div className="grid gap-2.5" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(220px, 1fr))" }}>
-        <Field label="Find your campus" type="search" placeholder="e.g. Bunda Mulia, ITB, Gadjah Mada" value={q} onChange={(e) => setQ(e.target.value)} />
+      <div className="grid gap-2.5">
+        <Field label="Find your campus" type="search" placeholder="e.g. Bunda Mulia, ITB, Gadjah Mada…" autoComplete="off" value={q} onChange={(e) => setQ(e.target.value)} />
         <Select
           label="Campus"
           value={current ? String(current.id) : ""}
