@@ -165,7 +165,7 @@ export function RadioCards<T extends string>({ label, value, options, onChange, 
               style={{ border: on ? "2px solid var(--cat-internship)" : "1px solid var(--track)", background: on ? "var(--selBg)" : "var(--inset)" }}
             >
               <span className="text-sm font-semibold">{o.title}</span>
-              <span className="truncate text-xs text-muted">{o.sub}</span>
+              <span className="line-clamp-2 text-xs text-muted">{o.sub}</span>
             </button>
           );
         })}
