@@ -1,0 +1,48 @@
+[project]
+name = "waypoint"
+version = "0.1.0"
+description = "Waypoint backend workspace: shared core, API and pipeline"
+requires-python = ">=3.12"
+dependencies = ["waypoint-core", "waypoint-api", "waypoint-pipeline"]
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["packages/core", "apps/api", "pipeline"]
+
+[tool.uv.sources]
+waypoint-core = { workspace = true }
+waypoint-api = { workspace = true }
+waypoint-pipeline = { workspace = true }
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3",
+    "ruff>=0.8",
+    "mypy>=1.13",
+    "respx>=0.21",
+    "pgserver>=0.1.4",
+]
+
+[tool.ruff]
+line-length = 140
+target-version = "py312"
+extend-exclude = ["apps/web", "node_modules"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "S", "SIM", "RUF"]
+ignore = ["S101", "E501", "RUF001", "RUF002", "RUF003"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106", "S311"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+packages = ["waypoint_core"]
+mypy_path = "packages/core"
+
+[tool.pytest.ini_options]
+testpaths = ["packages/core/tests", "apps/api/tests", "pipeline/tests"]
+addopts = "-q --import-mode=importlib"
