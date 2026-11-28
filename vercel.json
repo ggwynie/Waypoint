@@ -1,0 +1,9 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": {
+    "index.py": {
+      "maxDuration": 30,
+      "excludeFiles": "{apps/web/**,pipeline/**,db/**,supabase/**,.github/**,**/tests/**,**/node_modules/**,*.md,pnpm-lock.yaml}"
+    }
+  }
+}

@@ -17,7 +17,7 @@ Built so far, and what is still to come. Planned parts are never shown as done.
 | Part | Status |
 |---|---|
 | Web app (`apps/web`): log in, sign up, password reset, 4-step setup, Home with 3D map, All opportunities, Saved, Reminders, Radius & location, Profile, Submit a listing, Admin queue and sources, pilot join and top-five rating, dark and light theme | Built, running on demo data until `NEXT_PUBLIC_API_URL` points at the deployed API |
-| API (`apps/api`, FastAPI), shared core (`packages/core`, ranking) and migrations (`supabase/migrations`) | Built and tested; not deployed to Render yet |
+| API (`apps/api`, FastAPI), shared core (`packages/core`, ranking) and migrations (`supabase/migrations`) | Built and tested; deploys to Vercel as a second project (`index.py`, `vercel.json`); build verified locally with `vercel build`, not deployed yet |
 | Supabase Auth (email and password, email confirmation, password reset) | Connected in the web app |
 | Database (Supabase Postgres, schema `app`) | Migrations 1–2 applied; migration 3 (`pilot_participants`) written, not applied yet. Majors, tags, the 6 sources, all 7,285 kecamatan and 1,165 campuses in Indonesia loaded |
 | Data pipeline (`pipeline/`): crawl, LLM extraction, validation, merge | Built. First live run (28 Nov) fetched pages from 4 of 6 sources, but the free model was rate-limited upstream, so no listing was extracted yet |
@@ -63,6 +63,16 @@ uv run waypoint-pipeline run --fixtures --dry-run
 ```
 
 Python tests build a throwaway local Postgres with `pgserver`; they never touch the shared project.
+
+### Deploy the API on Vercel
+
+The proposal planned Render, but a Render Blueprint needs a payment card, so the API runs on Vercel's free Hobby plan as a second project from this repository:
+
+- **Root Directory:** the repository root (the web project keeps `apps/web`). Vercel finds `index.py`, installs from `uv.lock` with Python 3.12, and bundles only `apps/api` and `packages/core` (`vercel.json`).
+- **Environment variables:** `DATABASE_URL` (Supabase transaction pooler, port **6543**), `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REMINDER_LINK_HMAC_KEY`, `WEB_ORIGIN` (the web app's production URL, no trailing slash).
+- Then set `NEXT_PUBLIC_API_URL` in the web project to the API's URL and redeploy the web. Scheduled jobs stay on GitHub Actions.
+
+`render.yaml` stays for a host with a card on file.
 
 ### Checks
 
