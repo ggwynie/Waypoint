@@ -2,8 +2,11 @@ import {
   ApiError,
   feedItem,
   me,
+  queueItem,
   reminder,
   savedItem,
+  sourceRow,
+  submission,
   type Campus,
   type District,
   type FeedItem,
@@ -13,15 +16,18 @@ import {
   type Me,
   type MePatch,
   type Outcome,
+  type QueueItem,
   type Reminder,
   type SavedItem,
+  type SourceRow,
+  type Submission,
+  type SubmissionInput,
   type Tag,
 } from "./types";
 import { z } from "zod";
 
 export type SavedPatch = { muted?: boolean; found_timing?: FoundTiming | null; outcome?: Outcome | null };
 
-/** Every route the web client uses. */
 export interface WaypointApi {
   getMe(): Promise<Me>;
   putMe(body: MePatch & { consent_version: string }): Promise<Me>;
@@ -39,6 +45,13 @@ export interface WaypointApi {
   campuses(): Promise<Campus[]>;
   districts(): Promise<District[]>;
   tags(): Promise<Tag[]>;
+  submit(body: SubmissionInput): Promise<Submission>;
+  mySubmissions(): Promise<Submission[]>;
+  adminQueue(): Promise<QueueItem[]>;
+  approve(item: QueueItem, body: { requirements: string | null; fee: string | null }): Promise<void>;
+  reject(item: QueueItem, reason: string): Promise<void>;
+  adminSources(): Promise<SourceRow[]>;
+  setSourceStatus(id: number, status: "ok" | "disabled"): Promise<void>;
 }
 
 type TokenSource = () => Promise<string | null>;
@@ -91,5 +104,12 @@ export function createHttpApi(baseUrl: string, getToken: TokenSource): WaypointA
     campuses: () => call("GET", "/ref/campuses"),
     districts: () => call("GET", "/ref/districts"),
     tags: () => call("GET", "/ref/tags"),
+    submit: (body) => call("POST", "/submissions", body, submission),
+    mySubmissions: () => call("GET", "/submissions/mine", undefined, z.array(submission)),
+    adminQueue: () => call("GET", "/admin/queue", undefined, z.array(queueItem)),
+    approve: (item, body) => call("POST", `/admin/${item.kind === "submission" ? "submissions" : "opportunities"}/${encodeURIComponent(item.id)}/approve`, body),
+    reject: (item, reason) => call("POST", `/admin/${item.kind === "submission" ? "submissions" : "opportunities"}/${encodeURIComponent(item.id)}/reject`, { reason }),
+    adminSources: () => call("GET", "/admin/sources", undefined, z.array(sourceRow)),
+    setSourceStatus: (id, status) => call("PATCH", `/admin/sources/${id}`, { status }),
   };
 }

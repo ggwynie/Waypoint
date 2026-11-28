@@ -40,6 +40,7 @@
   --gold-glow: 0 0 0 1px rgba(245,184,75,.15), 0 18px 40px -18px rgba(245,184,75,.45);
   --logo-shadow: 0 10px 26px -10px rgba(99,102,241,.9);
   --on-grad: #ffffff;
+  --on-danger: #04121f;
   --vio-line: rgba(196,181,253,.45);
 }
 
@@ -123,6 +124,17 @@
   --map-block-back: #1c2a45;
   --map-block-right: #111a2e;
   --map-block-left: #1f2e4a;
+  /* Miniature city (CityMap): night diorama. Walls and roofs are picked per building from these sets. */
+  --city-bg: radial-gradient(120% 90% at 50% 10%, #0f2142 0%, #081428 55%, #050b18 100%);
+  --city-grass: #1d4d4a; --city-grass-side: #163c3c; --city-soil: #13263d; --city-soil-dark: #0b1729;
+  --city-pad: #263e63; --city-road: #0a1220; --city-lane: #7fa3d6; --city-water: #1460a0; --city-sand: #2b4b6e;
+  --city-park: #1c5a4a; --city-tree-1: #2fae84; --city-tree-2: #249370; --city-tree-3: #3cc495; --city-trunk: #3b2f25;
+  --city-wall-1: #3d5a8a; --city-wall-2: #365283; --city-wall-3: #4a6a9e; --city-wall-4: #43629a; --city-wall-5: #526596; --city-wall-6: #304d7c; --city-wall-7: #3a5788; --city-wall-8: #476397;
+  --city-roof-1: #6684c0; --city-roof-2: #5876b3; --city-roof-3: #7290c9; --city-roof-4: #5f7fbd; --city-roof-5: #6b7fc4; --city-roof-6: #7a95cf;
+  --city-flat-roof: #55709f; --city-ac: #6c86b3; --city-fountain: #2a7ca8; --city-cloud: #6b7fa3;
+  --city-fade: #16223a; --city-window: #ffd58a; --city-window-2: #8fe6ff; --city-glass: #000000; --city-lamp: #ffd58a;
+  --city-venue-wall: #4a6696; --city-venue-grey: #4b5872; --city-campus: #cbd5e1; --city-campus-tower: #e2e8f0; --city-flag: #e2445c; --city-pole: #d0d6de;
+  --city-home-wall: #dce7f5; --city-sky-light: #7ba3ff; --city-ground-light: #0b1424; --city-sun: #a9c4ff;
 }
 
 [data-theme="light"] {
@@ -205,6 +217,17 @@
   --map-block-back: #ECEEF1;
   --map-block-right: #D3D7DD;
   --map-block-left: #EDEFF2;
+  /* Miniature city (CityMap): day diorama. */
+  --city-bg: linear-gradient(180deg, #bfe3f5 0%, #e3f2fb 55%, #f3f8fc 100%);
+  --city-grass: #86cc5a; --city-grass-side: #6bb444; --city-soil: #c39468; --city-soil-dark: #9b6e48;
+  --city-pad: #eef1e8; --city-road: #5c6575; --city-lane: #ffffff; --city-water: #4fb6ea; --city-sand: #f0d896;
+  --city-park: #8fd06a; --city-tree-1: #4fb84d; --city-tree-2: #36994a; --city-tree-3: #6fc955; --city-trunk: #8b6244;
+  --city-wall-1: #ffd0a1; --city-wall-2: #ffaf83; --city-wall-3: #94cdf0; --city-wall-4: #a2db93; --city-wall-5: #c3adf0; --city-wall-6: #f8d25e; --city-wall-7: #f2937c; --city-wall-8: #ece4d2;
+  --city-roof-1: #dd5f3e; --city-roof-2: #2f74bf; --city-roof-3: #43965a; --city-roof-4: #eda21d; --city-roof-5: #7a59c9; --city-roof-6: #cf4740;
+  --city-flat-roof: #aeb8c6; --city-ac: #e9edf2; --city-fountain: #9cd8f2; --city-cloud: #ffffff;
+  --city-fade: #c2c9d3; --city-window: #9cc4dd; --city-window-2: #9cc4dd; --city-glass: #ffffff; --city-lamp: #ffd58a;
+  --city-venue-wall: #ffffff; --city-venue-grey: #b7bec9; --city-campus: #2a2e37; --city-campus-tower: #3b4150; --city-flag: #e2445c; --city-pole: #d0d6de;
+  --city-home-wall: #ffffff; --city-sky-light: #ffffff; --city-ground-light: #b9c9a8; --city-sun: #fff4e0;
 }
 
 /* glass recipes */

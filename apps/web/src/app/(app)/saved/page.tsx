@@ -1,11 +1,13 @@
 "use client";
 
+import { useState } from "react";
 import { ButtonLink } from "@/components/ui/button";
 import { PillRadio } from "@/components/ui/chips";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { EmptyState, ErrorState, LoadingBlock } from "@/components/ui/states";
 import type { FoundTiming, Outcome, SavedItem } from "@/lib/api";
 import { CAT, catColor, catText } from "@/lib/categories";
+import { downloadDeadline } from "@/lib/calendar";
 import { formatDay } from "@/lib/format";
 import { nextReminder } from "@/lib/hooks/profile";
 import { usePatchSaved, useReminders, useSaved, useToggleSave, useWaking } from "@/lib/hooks/queries";
@@ -19,6 +21,7 @@ export default function SavedPage() {
   const waking = useWaking(saved.isPending);
   const patch = usePatchSaved();
   const toggle = useToggleSave();
+  const [calendarDone, setCalendarDone] = useState<Record<string, boolean>>({});
   const list = saved.data ?? [];
 
   const count = (pred: (s: SavedItem) => boolean) => list.filter(pred).length;
@@ -77,14 +80,28 @@ export default function SavedPage() {
                     </div>
                   </div>
                 </div>
-                <button
-                  type="button"
-                  aria-label={`Remove ${o.title} from saved`}
-                  onClick={() => toggle.mutate({ item: o, save: false })}
-                  className="h-9 cursor-pointer rounded-sm border border-line2 bg-transparent px-3 font-[inherit] text-[13px] text-muted"
-                >
-                  Remove
-                </button>
+                <div className="flex flex-col items-stretch gap-2">
+                  <button
+                    type="button"
+                    aria-label={`Add ${o.title} to your calendar`}
+                    title="Downloads a calendar file with alerts 7, 3 and 1 days before the deadline"
+                    onClick={() => {
+                      downloadDeadline(o);
+                      setCalendarDone((d) => ({ ...d, [o.id]: true }));
+                    }}
+                    className="h-9 cursor-pointer rounded-sm border border-line bg-transparent px-3 font-[inherit] text-[13px] font-semibold text-link"
+                  >
+                    {calendarDone[o.id] ? "✓ Calendar file ready" : "Add to calendar"}
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remove ${o.title} from saved`}
+                    onClick={() => toggle.mutate({ item: o, save: false })}
+                    className="h-9 cursor-pointer rounded-sm border border-line2 bg-transparent px-3 font-[inherit] text-[13px] text-muted"
+                  >
+                    Remove
+                  </button>
+                </div>
               </article>
             );
           })

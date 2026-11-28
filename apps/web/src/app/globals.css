@@ -93,20 +93,15 @@ select option { background: var(--page); color: var(--ink); }
 /* Nav items: hover state layer, distinct from the current page's filled pill. */
 .nav-item:not([aria-current="page"]):hover { background: var(--chip) !important; border-color: var(--line2) !important; color: var(--ink) !important; }
 
-/* 3D city map */
-.mc-plane { transition: transform var(--t-map) var(--ease-out); }
-.mc-dragging .mc-plane { transition: none; }
-.mc-bubble { transition: transform var(--t-base) var(--ease-out); }
-.mc-bubble:hover { transform: translateY(-4px) scale(1.05); }
+/* 3D city map (WebGL scene with HTML pins and card on top) */
 .mc-ctl:hover { background: var(--navOn) !important; }
-.mc-ctl:focus-visible, .mc-bubble:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
-@keyframes mcRise { from { transform: scaleZ(0.02); } to { transform: scaleZ(1); } }
-.mc-rise { animation: mcRise 0.9s var(--ease-out) both; }
-@keyframes mcDrop { from { opacity: 0; transform: translateY(-18px); } to { opacity: 1; transform: none; } }
-.mc-drop { animation: mcDrop 0.5s 1s var(--ease-out) both; }
-.mc-tip { opacity: 0; transform: translateY(6px); pointer-events: none; transition: opacity var(--t-fast), transform var(--t-fast); }
-.mc-pin:hover .mc-tip, .mc-pin:focus-within .mc-tip { opacity: 1; transform: none; }
+.mc-ctl:focus-visible, .mc-pin:focus-visible, .mc-canvas:focus-visible { outline: 3px solid var(--link); outline-offset: 2px; }
+.mc-pin-head { transition: transform var(--t-base) var(--ease-out); }
+.mc-pin:hover .mc-pin-head { transform: translateY(-3px) scale(1.04); }
+.mc-pin[aria-pressed="true"] .mc-pin-head { transform: scale(1.12); }
+@keyframes mcCard { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.mc-card-in { animation: mcCard var(--t-base) var(--ease-out); }
 @media (prefers-reduced-motion: reduce) {
-  .mc-bubble:hover { transform: none; }
-  .mc-rise, .mc-drop, .wp-pulse, .wp-skeleton { animation: none; }
+  .mc-pin:hover .mc-pin-head, .mc-pin[aria-pressed="true"] .mc-pin-head { transform: none; }
+  .mc-card-in, .wp-pulse, .wp-skeleton { animation: none; }
 }

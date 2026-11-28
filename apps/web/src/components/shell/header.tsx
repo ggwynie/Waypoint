@@ -15,6 +15,8 @@ const TITLES: Record<string, string> = {
   "/reminders": "Reminders",
   "/radius": "Radius & location",
   "/profile": "Profile",
+  "/submit": "Submit a listing",
+  "/admin": "Admin",
 };
 
 export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnread: boolean }) {
@@ -24,6 +26,7 @@ export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnrea
   const patch = usePatchMe();
   const urlQ = path === "/feed" ? (params.get("q") ?? "") : "";
   const [q, setQ] = useState(urlQ);
+  const [searchOpen, setSearchOpen] = useState(false);
   useEffect(() => setQ(urlQ), [urlQ]);
 
   useEffect(() => {
@@ -37,11 +40,25 @@ export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnrea
     return () => clearTimeout(t);
   }, [q, urlQ, path, params, router]);
 
+  // Below 760 px the header is one row of icon buttons; search opens as a full-width row when asked for.
+  const iconBtn = "flex h-12 cursor-pointer items-center justify-center gap-2 rounded-btn border font-[inherit] text-sm font-semibold max-[760px]:h-10 max-[760px]:w-10 max-[760px]:px-0";
   return (
-    <header className="glass flex flex-wrap items-center gap-4 rounded-[20px] px-5 py-4">
+    <header className="glass flex flex-wrap items-center gap-4 rounded-[20px] px-5 py-4 max-[760px]:gap-2 max-[760px]:px-3 max-[760px]:py-2.5">
       <Wordmark />
-      <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] font-semibold text-ink2">{TITLES[path] ?? ""}</div>
-      <label className="flex h-12 min-w-0 flex-[1_1_280px] items-center gap-2.5 rounded-btn border border-chip bg-inset px-3.5 text-muted">
+      <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] font-semibold text-ink2 max-[760px]:hidden">{TITLES[path] ?? ""}</div>
+      <span className="hidden flex-1 max-[760px]:block" />
+      <button
+        type="button"
+        aria-label="Search opportunities"
+        aria-expanded={searchOpen}
+        onClick={() => setSearchOpen((v) => !v)}
+        className={`${iconBtn} border-chip bg-inset text-ink min-[761px]:hidden`}
+      >
+        <SearchIcon size={18} />
+      </button>
+      <label
+        className={`flex h-12 min-w-0 flex-[1_1_280px] items-center gap-2.5 rounded-btn border border-chip bg-inset px-3.5 text-muted max-[760px]:order-last max-[760px]:h-11 max-[760px]:basis-full ${searchOpen ? "" : "max-[760px]:hidden"}`}
+      >
         <SearchIcon size={18} />
         <span className="sr-only">Search opportunities</span>
         <input
@@ -49,26 +66,30 @@ export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnrea
           value={q}
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search internships, seminars, calls for papers, competitions"
-          className="h-11 min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-[15px] text-ink outline-none"
+          autoFocus={searchOpen}
+          className="h-11 min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-[15px] text-ink outline-none max-[760px]:h-10"
         />
       </label>
       <button
         type="button"
         onClick={onHowFit}
-        className="flex h-11 cursor-pointer items-center gap-2 rounded-btn border px-3.5 font-[inherit] text-sm font-semibold"
+        aria-label="How Fit is scored"
+        className={`${iconBtn} px-3.5`}
         style={{ borderColor: "var(--vio-line)", background: "var(--vio)", color: "var(--vioInk)" }}
       >
-        <span className="h-2 w-2 rounded-full bg-ok-solid" aria-hidden="true" />
-        How Fit is scored
+        <span aria-hidden="true" className="font-heading text-base font-bold min-[761px]:hidden">
+          ?
+        </span>
+        <span className="max-[760px]:hidden">How Fit is scored</span>
       </button>
-      <ThemeToggle onChange={(theme) => patch.mutate({ theme })} />
+      <ThemeToggle compact onChange={(theme) => patch.mutate({ theme })} />
       <Link
         href="/reminders"
         aria-label={hasUnread ? "Notifications: open reminders, new reminders" : "Notifications: open reminders"}
-        className="relative flex h-12 w-12 items-center justify-center rounded-btn border border-chip bg-inset text-ink"
+        className="relative flex h-12 w-12 items-center justify-center rounded-btn border border-chip bg-inset text-ink max-[760px]:h-10 max-[760px]:w-10"
       >
         <BellIcon size={20} />
-        {hasUnread && <span className="absolute top-2.5 right-2.5 h-[9px] w-[9px] rounded-full bg-danger" aria-hidden="true" />}
+        {hasUnread && <span className="absolute top-2.5 right-2.5 h-[9px] w-[9px] rounded-full bg-danger max-[760px]:top-2 max-[760px]:right-2" aria-hidden="true" />}
       </Link>
     </header>
   );

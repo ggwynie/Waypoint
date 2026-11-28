@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import type { FeedItem } from "@/lib/api";
 import { CAT, catColor, catInk, catText } from "@/lib/categories";
 import { checkedAgo } from "@/lib/format";
@@ -10,7 +11,9 @@ import { FitRing } from "@/components/ui/fit-ring";
 export function CategoryTile({ item, size = 44 }: { item: FeedItem; size?: 40 | 44 }) {
   return (
     <div className="flex shrink-0 items-center justify-center rounded-field font-bold" style={{ width: size, height: size, background: catColor(item.category), color: catInk(item.category) }} aria-hidden="true">
-      {CAT[item.category].letter}
+      <svg width={size * 0.45} height={size * 0.45} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.2} strokeLinecap="round" strokeLinejoin="round">
+        <path d={CAT[item.category].icon} />
+      </svg>
     </div>
   );
 }
@@ -33,11 +36,23 @@ type Props = {
   labelOf: (slug: string) => string;
 };
 
-/** OpportunityCard. Scraped text is rendered as plain text only. */
+function details(item: FeedItem, origin: string) {
+  return [
+    { k: "Requirements", v: item.requirements ?? "Requirements not stated on the source page", missing: !item.requirements },
+    { k: "Location", v: item.distance_km === null ? "Online" : `${item.venue_text ?? "On site"} · ${item.distance_km} km from ${origin}`, missing: false },
+    { k: "Fee", v: item.fee ?? "Fee not stated", missing: !item.fee },
+  ];
+}
+
+/** Scraped text is rendered as plain text only. */
 export function OpportunityCard({ item, origin, open, onToggleOpen, onToggleSave, onHide, labelOf }: Props) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
   const inRange = item.eligible && item.in_radius;
   const color = catColor(item.category);
   const panelId = `fit-${item.id}`;
+  const detailsId = `details-${item.id}`;
+  const linkBtn =
+    "flex h-[34px] cursor-pointer items-center gap-1.5 self-start rounded-sm border border-line bg-transparent px-3 font-[inherit] text-[13px] font-semibold text-link";
   return (
     <article
       className="box-border flex flex-col gap-3 rounded-[20px] bg-card p-[18px]"
@@ -70,15 +85,23 @@ export function OpportunityCard({ item, origin, open, onToggleOpen, onToggleSave
         ))}
         {item.mode !== "online" && (item.lat === null || item.lng === null) && <TagBadge>No map location</TagBadge>}
       </div>
-      <div className="-mt-1 text-xs text-faint">{checkedAgo(item.last_verified_at)}</div>
+      <div className="text-xs text-muted">{checkedAgo(item.last_verified_at)} · source link below</div>
 
-      <button
-        type="button"
-        onClick={onToggleOpen}
-        aria-expanded={open}
-        aria-controls={panelId}
-        className="flex h-[34px] cursor-pointer items-center gap-1.5 self-start rounded-sm border border-line bg-transparent px-3 font-[inherit] text-[13px] font-semibold text-link"
-      >
+      <button type="button" onClick={() => setDetailsOpen((v) => !v)} aria-expanded={detailsOpen} aria-controls={detailsId} className={linkBtn}>
+        {detailsOpen ? "Hide details" : "Details: requirements, location, fee"}
+      </button>
+      {detailsOpen && (
+        <dl id={detailsId} className="m-0 grid grid-cols-[110px_1fr] gap-x-3 gap-y-2 rounded-btn border border-chip bg-inset p-3.5 text-[13px] leading-normal">
+          {details(item, origin).map((d) => (
+            <div key={d.k} className="contents">
+              <dt className="font-semibold text-muted">{d.k}</dt>
+              <dd className={`m-0 ${d.missing ? "text-muted italic" : "text-ink2"}`}>{d.v}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
+
+      <button type="button" onClick={onToggleOpen} aria-expanded={open} aria-controls={panelId} className={linkBtn}>
         {open ? "Hide breakdown" : `How ${item.fit} is built`}
       </button>
       {open && <FitBreakdown id={panelId} parts={item.fit_parts} fit={item.fit} distanceKm={item.distance_km} daysLeft={item.days_left} origin={origin} />}

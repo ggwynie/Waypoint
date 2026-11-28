@@ -74,7 +74,12 @@ function Feed() {
               : "Loading your ranked feed"}
           </div>
         </div>
-        <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] text-ink2">Highest Fit first, then outside your radius, then not open to you</div>
+        <div className="flex flex-wrap items-center gap-2.5">
+          <div className="rounded-sm bg-chip px-3 py-1.5 text-[13px] text-ink2">Highest Fit first, then outside your radius, then not open to you</div>
+          <ButtonLink href="/submit" size="sm" className="!rounded-sm !text-link">
+            Submit a listing
+          </ButtonLink>
+        </div>
       </div>
 
       <div role="group" aria-label="Filter by category" className="flex flex-wrap gap-2.5">
@@ -129,7 +134,9 @@ function Feed() {
                     Clear search
                   </Button>
                 )}
-                <ButtonLink href="/radius" variant={q ? "ghost" : "primary"}>Adjust radius</ButtonLink>
+                <ButtonLink href="/radius" variant={q ? "ghost" : "primary"}>
+                  Adjust radius
+                </ButtonLink>
               </div>
             }
           />

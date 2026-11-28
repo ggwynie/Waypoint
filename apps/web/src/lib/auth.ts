@@ -1,5 +1,5 @@
 import { DEMO_EMAIL } from "./api/mock/fixtures";
-import { getDemoSession, resetDemoStore, setDemoSession } from "./api/mock/server";
+import { DEMO_STORE_KEY, getDemoSession, resetDemoStore, setDemoSession } from "./api/mock/server";
 import { supabaseBrowser } from "./supabase/client";
 import { hasSupabase } from "./supabase/env";
 
@@ -38,7 +38,7 @@ export function authMessage(err: SupaError, mode: "login" | "signup"): Extract<A
 
 function hasDemoProfile() {
   try {
-    const raw = window.localStorage.getItem("wp-demo-v1");
+    const raw = window.localStorage.getItem(DEMO_STORE_KEY);
     return !!raw && (JSON.parse(raw) as { profile: unknown }).profile !== null;
   } catch {
     return false;
@@ -46,7 +46,7 @@ function hasDemoProfile() {
 }
 function hasDemoStore() {
   try {
-    return window.localStorage.getItem("wp-demo-v1") !== null;
+    return window.localStorage.getItem(DEMO_STORE_KEY) !== null;
   } catch {
     return false;
   }

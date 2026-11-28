@@ -7,7 +7,7 @@ import { AuthShell } from "@/components/auth/auth-shell";
 import { OriginFields } from "@/components/shell/location-fields";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/chips";
-import { RadioCards, RadiusControl, Select, Stepper } from "@/components/ui/form";
+import { RadiusControl, Select, Stepper } from "@/components/ui/form";
 import { api, ApiError, CATEGORIES, type Category, type DistanceOrigin, type FallbackMode } from "@/lib/api";
 import { currentSession, syncSession } from "@/lib/auth";
 import { CAT } from "@/lib/categories";
@@ -80,6 +80,7 @@ function Setup() {
   const [error, setError] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState(false);
+  const [consentError, setConsentError] = useState(false);
 
   const [owner, setOwner] = useState("");
   const redo = !!params.get("redo");
@@ -184,7 +185,10 @@ function Setup() {
 
   const next = () => {
     if (step === 2 && lookingNone) return;
-    if (step === 4) return void finish();
+    if (step === 4) {
+      if (!d.consent) return setConsentError(true);
+      return void finish();
+    }
     goStep(step + 1);
   };
 
@@ -251,21 +255,22 @@ function Setup() {
             <RadiusControl value={d.radius_km} onChange={(radius_km) => update({ radius_km })} />
             {fieldErrors.radius_km && <div role="alert" className="-mt-2 text-[13px] text-warn">{fieldErrors.radius_km}</div>}
             <OriginFields origin={d.distance_origin} districtCode={d.home_district_code} campus={campus} districts={ref.districts.data ?? []} onOrigin={(distance_origin) => update({ distance_origin })} onDistrict={(home_district_code) => update({ home_district_code })} />
-            <RadioCards
-              label="If nothing is within range, show me"
-              legend={<div className="text-sm font-semibold">If nothing is within range, show me</div>}
-              value={d.fallback_mode}
-              onChange={(fallback_mode) => update({ fallback_mode })}
-              options={[
-                { value: "online_first", title: "Online first", sub: "Then the rest beyond your radius, by Fit" },
-                { value: "nearest_first", title: "Nearest first", sub: `Beyond ${d.radius_km} km, closest first` },
-                { value: "radius_only", title: "Only within my radius", sub: "Hide everything farther" },
-              ]}
-            />
-            <div className="inset flex flex-col gap-2 rounded-btn px-3.5 py-3 text-sm leading-normal">
+            <div className="inset flex flex-col gap-2 rounded-btn p-3.5 text-[13px] leading-[1.55] text-ink2">
               <label className="flex cursor-pointer items-start gap-3">
-                <input type="checkbox" checked={d.consent} onChange={(e) => update({ consent: e.target.checked })} className="mt-0.5 h-5 w-5 shrink-0" style={{ accentColor: "var(--cat-internship)" }} />
-                <span>I agree that Waypoint stores my major, semester, campus, district, interests and skills to rank opportunities for me.</span>
+                <input
+                  type="checkbox"
+                  checked={d.consent}
+                  onChange={(e) => {
+                    update({ consent: e.target.checked });
+                    setConsentError(false);
+                  }}
+                  aria-invalid={consentError && !d.consent}
+                  className="mt-0.5 h-6 w-6 shrink-0 cursor-pointer rounded-[6px]"
+                  style={{ accentColor: "var(--cat-internship)" }}
+                />
+                <span>
+                  I agree that Waypoint stores my major, semester, campus, home district, radius, interests and skills to rank opportunities and send reminders. Nothing else is collected, and I can delete my account at any time.
+                </span>
               </label>
               <details className="pl-8">
                 <summary className="cursor-pointer font-semibold text-link">What we store and why</summary>
@@ -278,6 +283,11 @@ function Setup() {
                 </ul>
               </details>
             </div>
+            {consentError && !d.consent && (
+              <div role="alert" className="-mt-1 text-[13px] text-warn">
+                Tick the box to finish setup. We can&apos;t rank anything for you without it.
+              </div>
+            )}
           </>
         )}
 
@@ -297,11 +307,10 @@ function Setup() {
               Back
             </Button>
           )}
-          <Button variant="primary" size="lg" className="flex-1" onClick={next} loading={busy} disabled={(step === 2 && lookingNone) || (step === 4 && !d.consent)}>
+          <Button variant="primary" size="lg" className="flex-1" onClick={next} loading={busy} disabled={step === 2 && lookingNone}>
             {step === 4 ? "Finish setup" : "Continue"}
           </Button>
         </div>
-        {step === 4 && !d.consent && <div className="-mt-2 text-xs text-muted">Tick the agreement above to finish setup.</div>}
       </div>
     </AuthShell>
   );

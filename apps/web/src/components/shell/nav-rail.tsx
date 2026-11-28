@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookmarkIcon, CalendarIcon, CompassIcon, ListIcon, PinIcon, PulseIcon } from "@/components/ui/icons";
+import { BookmarkIcon, CalendarIcon, CompassIcon, ListIcon, PinIcon, PulseIcon, ShieldIcon } from "@/components/ui/icons";
 
 const ITEMS = [
   { href: "/home", label: "Home", title: "Dashboard", Icon: PulseIcon },
@@ -12,8 +12,7 @@ const ITEMS = [
   { href: "/radius", label: "Radius", title: "Radius and location", Icon: PinIcon },
 ];
 
-/* Every item is icon + label (nav-label-icon), with hover, pressed and current states that differ
- * by more than colour: the current page also gets a filled pill and an indicator bar. */
+/* The current page gets a filled pill and an indicator bar, not just a colour change. */
 const ITEM =
   "nav-item group relative flex min-w-0 flex-col items-center justify-center gap-1 rounded-btn border no-underline transition-[background-color,border-color,color,transform] duration-200 active:scale-95 " +
   "max-[760px]:h-14 max-[760px]:flex-1 min-[761px]:h-[60px] min-[761px]:w-[60px]";
@@ -34,10 +33,11 @@ function Indicator({ on }: { on: boolean }) {
   );
 }
 
-/** Left nav rail, 72 px; a top tab bar below 760 px. */
-export function NavRail({ initials }: { initials: string }) {
+/** Left nav rail, 72 px; a top tab bar below 760 px. Admin is desktop-only and only for admins. */
+export function NavRail({ initials, isAdmin }: { initials: string; isAdmin: boolean }) {
   const path = usePathname();
   const profileOn = path === "/profile";
+  const adminOn = path === "/admin";
   return (
     <nav
       aria-label="Main"
@@ -64,6 +64,13 @@ export function NavRail({ initials }: { initials: string }) {
       })}
 
       <div className="hidden flex-1 min-[761px]:block" />
+      {isAdmin && (
+        <Link href="/admin" title="Admin (team members)" aria-current={adminOn ? "page" : undefined} className={`${ITEM} max-[760px]:!hidden`} style={itemStyle(adminOn)}>
+          <Indicator on={adminOn} />
+          <ShieldIcon size={22} />
+          <span className={`text-[11px] leading-none ${adminOn ? "font-bold" : "font-semibold"}`}>Admin</span>
+        </Link>
+      )}
       <Link href="/profile" title="Profile" aria-current={profileOn ? "page" : undefined} className={ITEM} style={itemStyle(profileOn)}>
         <Indicator on={profileOn} />
         <span

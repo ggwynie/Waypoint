@@ -1,8 +1,6 @@
 /* In-browser stand-in for the FastAPI routes, used only while NEXT_PUBLIC_API_URL is empty.
- * It exists so the UI can be built and demoed before apps/api ships. It mirrors the Fit rules so the
- * demo re-ranks when the radius changes; the real ranking lives in packages/core ranking.py, and
- * components only ever read `fit` and `fit_parts` from these responses. Delete this folder once the
- * API is deployed. */
+ * It mirrors the Fit rules so the demo re-ranks when the radius changes; the real ranking lives in
+ * packages/core ranking.py. Delete this folder once the API is deployed. */
 import type { SavedPatch, WaypointApi } from "../client";
 import {
   ApiError,
@@ -13,15 +11,33 @@ import {
   type Me,
   type MePatch,
   type Outcome,
+  type QueueItem,
   type Reminder,
   type SavedItem,
+  type SourceRow,
+  type Submission,
+  type SubmissionInput,
+  type SubmissionStatus,
   type TrustLevel,
 } from "../types";
-import { CAMPUSES, DEMO_EMAIL, DISTRICTS, MAJORS, OPPORTUNITIES, TAGS, fromScenePx, type DemoOpportunity } from "./fixtures";
+import {
+  CAMPUSES,
+  DEMO_EMAIL,
+  DISTRICTS,
+  MAJORS,
+  OPPORTUNITIES,
+  QUEUE,
+  SOURCES,
+  TAGS,
+  fromScenePx,
+  type DemoOpportunity,
+  type DemoQueueItem,
+} from "./fixtures";
 
-const STORE_KEY = "wp-demo-v1";
+export const DEMO_STORE_KEY = "wp-demo-v2";
 const SESSION_KEY = "wp-demo-session";
 const DAY = 86_400_000;
+const SUBMISSIONS_PER_DAY = 5;
 const TRUST_VALUE: Record<TrustLevel, number> = { official: 1, corroborated: 0.8, reviewed: 0.6 };
 const TRUST_LABEL: Record<TrustLevel, string> = {
   official: "Official source",
@@ -30,11 +46,17 @@ const TRUST_LABEL: Record<TrustLevel, string> = {
 };
 
 type SavedRow = { saved_at: string; muted: boolean; found_timing: FoundTiming | null; outcome: Outcome | null };
+type DemoSubmission = Omit<Submission, "status" | "review_reason"> & { queueId: string };
 type Store = {
-  profile: Omit<Me, "email" | "learned" | "origin" | "campus"> | null;
+  profile: Omit<Me, "email" | "learned" | "origin" | "campus" | "is_admin"> | null;
   saved: Record<string, SavedRow>;
   hidden: string[];
   events: { opportunity_id: string; tag: string; created_at: string }[];
+  extra: DemoOpportunity[];
+  queue: DemoQueueItem[];
+  decisions: Record<string, { status: Exclude<SubmissionStatus, "pending">; reason: string | null }>;
+  submissions: DemoSubmission[];
+  sourcesOff: number[];
 };
 export type DemoSession = { email: string; name: string };
 
@@ -60,7 +82,6 @@ function seed(): Store {
       looking_for: ["internship", "seminar", "call_for_papers", "competition"],
       email_reminders: true,
       in_app_reminders: true,
-      daily_digest: true,
       theme: "dark",
       consent_version: "2026-11-v1",
       tags: ["software", "data", "cyber_security", "javascript", "sql", "figma"],
@@ -73,6 +94,11 @@ function seed(): Store {
     },
     hidden: [],
     events: [{ opportunity_id: "seed", tag: "research", created_at: iso(5 * DAY) }],
+    extra: [],
+    queue: QUEUE,
+    decisions: {},
+    submissions: [],
+    sourcesOff: [],
   };
 }
 
@@ -96,11 +122,11 @@ const local = () => window.localStorage;
 
 let memory: Store | null = null;
 function store(): Store {
-  if (!memory) memory = read<Store>(local, STORE_KEY) ?? seed();
+  if (!memory) memory = read<Store>(local, DEMO_STORE_KEY) ?? seed();
   return memory;
 }
 function commit() {
-  write(local, STORE_KEY, memory);
+  write(local, DEMO_STORE_KEY, memory);
 }
 
 export function getDemoSession(): DemoSession | null {
@@ -116,7 +142,7 @@ export function resetDemoStore(withProfile: boolean) {
   commit();
 }
 
-/* ---- demo switches: ?demo=slow | error | empty on any app URL ---- */
+/* Demo switches: ?demo=slow | error | empty on any app URL. */
 function demoMode(): string | null {
   if (typeof window === "undefined") return null;
   return new URLSearchParams(window.location.search).get("demo");
@@ -129,7 +155,6 @@ function maybeFail() {
   if (demoMode() === "error") throw new ApiError(503, "internal", "Couldn't load opportunities.");
 }
 
-/* ---- Fit ---- */
 function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: number }) {
   const r = Math.PI / 180;
   const dLat = (b.lat - a.lat) * r;
@@ -139,6 +164,13 @@ function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
 }
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
 const label = (slug: string) => TAGS.find((t) => t.slug === slug)?.label ?? slug;
+const majorNames = (ids: number[]) => ids.map((id) => MAJORS.find((m) => m.id === id)?.name ?? "").filter(Boolean);
+
+const allOpportunities = (s: Store) => [...OPPORTUNITIES, ...s.extra];
+const deadlineOf = (o: DemoOpportunity) => o.deadlineAt ?? todayWib() + o.daysFromToday * DAY;
+const daysLeft = (o: DemoOpportunity) => Math.round((deadlineOf(o) - todayWib()) / DAY);
+const deadlineIso = (o: DemoOpportunity) => new Date(deadlineOf(o) + DAY - 1000).toISOString();
+const position = (o: DemoOpportunity) => (o.scenePx ? fromScenePx(o.scenePx[0], o.scenePx[1]) : (o.latLng ?? null));
 
 function weights(s: Store): Record<string, number> {
   const w: Record<string, number> = {};
@@ -166,7 +198,7 @@ function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C
   const W = weights(s);
   const major = MAJORS.find((m) => m.id === p.major_id)!;
   const { origin, word } = origins(p);
-  const pos = o.scenePx ? fromScenePx(o.scenePx[0], o.scenePx[1]) : null;
+  const pos = position(o);
   const km = o.mode === "online" || !pos ? null : origin ? Math.max(1, Math.round(haversine(origin, pos))) : null;
   const R = p.radius_km;
 
@@ -181,8 +213,7 @@ function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C
   const damped = hitTopics.filter((t) => W[t] !== undefined);
 
   const distV = km === null ? 1 : km <= R ? 1 - (0.5 * km) / R : (0.25 * R) / km;
-  const deadline = todayWib() + o.daysFromToday * DAY;
-  const n = o.daysFromToday;
+  const n = daysLeft(o);
   const prepV = n >= 7 && n <= 30 ? 1 : n > 30 ? 0.7 : n >= 3 ? 0.6 : 0.2;
   const trustV = TRUST_VALUE[o.trust];
 
@@ -192,7 +223,7 @@ function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C
       explain: o.eligibleMajorIds === null
         ? `Open to every major, not aimed at ${major.name}: 30 × 0.6 = 18.`
         : majorOk ? `${major.name} is listed by the organizer: full 30.`
-          : `Only for ${o.eligibleMajorIds.map((id) => MAJORS.find((m) => m.id === id)?.name).join(" and ")}: 0 points.`,
+          : `Only for ${majorNames(o.eligibleMajorIds).join(" and ")}: 0 points.`,
     },
     {
       key: "match", points: 30 * matchV, max: 30,
@@ -235,7 +266,10 @@ function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C
     category: o.category,
     organizer: o.organizer,
     mode: o.mode,
-    registration_deadline: new Date(deadline + DAY - 1000).toISOString(),
+    venue_text: o.venue,
+    requirements: o.requirements,
+    fee: o.fee,
+    registration_deadline: deadlineIso(o),
     days_left: n,
     distance_km: km,
     in_radius: inRadius,
@@ -243,7 +277,7 @@ function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C
     block_reason: !semOk
       ? `For semester ${o.minSemester} and up. You are in semester ${p.semester}.`
       : !majorOk
-        ? `Open to ${o.eligibleMajorIds!.map((id) => MAJORS.find((m) => m.id === id)?.name).join(" and ")} only.`
+        ? `Open to ${majorNames(o.eligibleMajorIds!).join(" and ")} only.`
         : null,
     fit,
     fit_parts: parts,
@@ -294,6 +328,8 @@ function meOf(s: Store & { profile: NonNullable<Store["profile"]> }): Me {
     learned: Object.keys(W).map((tag) => ({ tag, weight: +W[tag].toFixed(2), last_clicked_at: last[tag] })),
     origin: o.origin,
     campus: o.campus,
+    // The demo is a prototype for the whole team, so everyone can open Admin.
+    is_admin: true,
   };
 }
 
@@ -303,6 +339,55 @@ function validate(body: MePatch) {
   if (body.looking_for !== undefined && body.looking_for.length === 0) details.push({ field: "looking_for", message: "Pick at least one type." });
   if (body.semester !== undefined && (body.semester < 1 || body.semester > 14)) details.push({ field: "semester", message: "Pick a semester from 1 to 14." });
   if (details.length) throw new ApiError(422, "validation_failed", "Check the highlighted fields.", details);
+}
+
+const pending = (s: Store) => s.queue.filter((q) => !s.decisions[q.id]);
+
+function queueItemOf(q: DemoQueueItem, s: Store): QueueItem {
+  const o = q.opportunity;
+  const dup = q.duplicateOf ? allOpportunities(s).find((x) => x.id === q.duplicateOf) ?? null : null;
+  return {
+    id: q.id,
+    kind: q.kind,
+    title: o.title,
+    category: o.category,
+    organizer: o.organizer,
+    mode: o.mode,
+    venue_text: o.venue,
+    registration_deadline: deadlineIso(o),
+    days_left: daysLeft(o),
+    eligible_majors: o.eligibleMajorIds ? majorNames(o.eligibleMajorIds) : null,
+    min_semester: o.minSemester,
+    requirements: o.requirements,
+    fee: o.fee,
+    trust_level: o.trust,
+    source_name: q.sourceName,
+    source_host: new URL(o.sourceUrl).host,
+    source_excerpt: q.excerpt,
+    evidence: q.evidence,
+    reasons: q.reasons,
+    duplicate_of: dup ? { id: dup.id, title: dup.title, registration_deadline: deadlineIso(dup) } : null,
+  };
+}
+
+function submissionOf(x: DemoSubmission, s: Store): Submission {
+  const d = s.decisions[x.queueId];
+  return { ...x, status: d ? d.status : "pending", review_reason: d?.reason ?? null };
+}
+
+function validateSubmission(b: SubmissionInput) {
+  const details: { field: string; message: string }[] = [];
+  if (b.title.trim().length < 3) details.push({ field: "title", message: "Enter the title as the organizer writes it." });
+  if (!b.organizer.trim()) details.push({ field: "organizer", message: "Enter who organizes it." });
+  if (!/^https?:\/\/[^\s.]+\.[^\s]+$/.test(b.source_url.trim())) details.push({ field: "source_url", message: "Paste the link to the original page, starting with https://" });
+  const deadline = b.registration_deadline ? Date.parse(`${b.registration_deadline}T00:00:00+07:00`) : NaN;
+  const days = Math.round((deadline - todayWib()) / DAY);
+  if (Number.isNaN(deadline)) details.push({ field: "registration_deadline", message: "Pick the registration deadline." });
+  else if (days < 1) details.push({ field: "registration_deadline", message: "This deadline has passed. We only list open opportunities." });
+  else if (days > 365) details.push({ field: "registration_deadline", message: "Pick a deadline within the next year." });
+  if (b.mode !== "online" && !b.district_code) details.push({ field: "district_code", message: "Pick the district where it takes place." });
+  if (details.length) throw new ApiError(422, "validation_failed", "Check the highlighted fields.", details);
+  return deadline;
 }
 
 export function createMockApi(): WaypointApi {
@@ -317,7 +402,6 @@ export function createMockApi(): WaypointApi {
       const s = store();
       const base = seed().profile!;
       s.profile = { ...base, tags: [], ...s.profile, ...body, display_name: body.display_name ?? getDemoSession()?.name ?? base.display_name };
-      s.saved = s.saved ?? {};
       commit();
       return meOf(requireProfile());
     },
@@ -334,7 +418,7 @@ export function createMockApi(): WaypointApi {
       if (confirmEmail.trim().toLowerCase() !== (getDemoSession()?.email ?? "").toLowerCase())
         throw new ApiError(422, "validation_failed", "Type the email you signed up with.");
       memory = null;
-      write(local, STORE_KEY, null);
+      write(local, DEMO_STORE_KEY, null);
       setDemoSession(null);
     },
     async getFeed(query?: FeedQuery) {
@@ -343,7 +427,7 @@ export function createMockApi(): WaypointApi {
       const s = requireProfile();
       if (demoMode() === "empty") return [];
       const q = query?.q?.trim().toLowerCase() ?? "";
-      const visible = OPPORTUNITIES.filter((o) => {
+      const visible = allOpportunities(s).filter((o) => {
         if (s.hidden.includes(o.id)) return false;
         if (query?.category ? o.category !== query.category : !s.profile.looking_for.includes(o.category)) return false;
         if (q && !`${o.title} ${o.organizer} ${o.category.replace(/_/g, " ")} ${o.topicTags.map(label).join(" ")}`.toLowerCase().includes(q)) return false;
@@ -356,14 +440,14 @@ export function createMockApi(): WaypointApi {
       maybeFail();
       const s = requireProfile();
       if (demoMode() === "empty") return [];
-      return OPPORTUNITIES.filter((o) => s.saved[o.id])
+      return allOpportunities(s).filter((o) => s.saved[o.id])
         .map((o): SavedItem => ({ opportunity: score(o, s), ...s.saved[o.id] }))
         .sort((a, b) => a.opportunity.days_left - b.opportunity.days_left);
     },
     async save(id) {
       await latency();
       const s = requireProfile();
-      if (!OPPORTUNITIES.some((o) => o.id === id)) throw new ApiError(404, "not_found", "This listing has closed.");
+      if (!allOpportunities(s).some((o) => o.id === id)) throw new ApiError(404, "not_found", "This listing has closed.");
       s.saved[id] ??= { saved_at: new Date().toISOString(), muted: false, found_timing: null, outcome: null };
       commit();
     },
@@ -387,10 +471,10 @@ export function createMockApi(): WaypointApi {
       if (demoMode() === "empty") return [];
       const today = todayWib();
       const rows: Reminder[] = [];
-      for (const o of OPPORTUNITIES) {
+      for (const o of allOpportunities(s)) {
         const row = s.saved[o.id];
         if (!row) continue;
-        const deadline = today + o.daysFromToday * DAY;
+        const deadline = deadlineOf(o);
         for (const off of [7, 3, 1] as const) {
           const due = deadline - off * DAY;
           if (due < todayWib(Date.parse(row.saved_at))) continue;
@@ -412,7 +496,7 @@ export function createMockApi(): WaypointApi {
     async feedback(opportunityId, kind) {
       await latency();
       const s = requireProfile();
-      const o = OPPORTUNITIES.find((x) => x.id === opportunityId);
+      const o = allOpportunities(s).find((x) => x.id === opportunityId);
       if (!o) throw new ApiError(404, "not_found", "Not found.");
       if (kind === "not_relevant") {
         if (!s.hidden.includes(o.id)) s.hidden.push(o.id);
@@ -433,5 +517,109 @@ export function createMockApi(): WaypointApi {
     campuses: async () => CAMPUSES,
     districts: async () => DISTRICTS,
     tags: async () => TAGS,
+
+    async submit(body) {
+      await latency();
+      const s = requireProfile();
+      const deadline = validateSubmission(body);
+      const today = todayWib();
+      if (s.submissions.filter((x) => Date.parse(x.created_at) >= today).length >= SUBMISSIONS_PER_DAY)
+        throw new ApiError(429, "rate_limited", "You've sent 5 today. Try again tomorrow.");
+      const title = body.title.trim();
+      const known = [...allOpportunities(s), ...pending(s).map((q) => q.opportunity)].find((o) => o.title.toLowerCase() === title.toLowerCase());
+      if (known) throw new ApiError(409, "conflict", "This is already listed.", [{ opportunity_id: known.id, title: known.title }]);
+
+      const id = `u${Date.now().toString(36)}`;
+      const district = DISTRICTS.find((d) => d.code === body.district_code) ?? null;
+      const onsite = body.mode !== "online";
+      const opportunity: DemoOpportunity = {
+        id,
+        category: body.category,
+        title,
+        organizer: `${body.organizer.trim()}${onsite && district ? ` · ${district.name}` : " · online"}`,
+        mode: body.mode,
+        daysFromToday: 0,
+        deadlineAt: deadline,
+        venue: onsite ? (district?.name ?? null) : null,
+        requirements: body.requirements?.trim() || null,
+        fee: body.fee?.trim() || null,
+        eligibleMajorIds: null,
+        topicTags: [],
+        skillTags: [],
+        trust: "reviewed",
+        minSemester: null,
+        sourceUrl: body.source_url.trim(),
+        checkedHoursAgo: 0,
+        latLng: onsite && district ? { lat: district.lat, lng: district.lng } : undefined,
+      };
+      const date = new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Jakarta" }).format(deadline);
+      s.queue = [...s.queue, {
+        id,
+        kind: "submission",
+        sourceName: "Student submission (you)",
+        excerpt: `Fields as typed in the form: ${title}, organized by ${body.organizer.trim()}, closes ${date}. Source: ${new URL(opportunity.sourceUrl).host}.`,
+        evidence: [title, body.organizer.trim(), date],
+        reasons: opportunity.requirements ? ["student_submission"] : ["student_submission", "requirements_missing"],
+        duplicateOf: null,
+        opportunity,
+      }];
+      const created: DemoSubmission = { id, title, category: body.category, registration_deadline: deadlineIso(opportunity), created_at: new Date().toISOString(), queueId: id };
+      s.submissions = [created, ...s.submissions];
+      commit();
+      return submissionOf(created, s);
+    },
+    async mySubmissions() {
+      await latency();
+      maybeFail();
+      const s = requireProfile();
+      return s.submissions.map((x) => submissionOf(x, s));
+    },
+    async adminQueue() {
+      await latency();
+      maybeFail();
+      const s = requireProfile();
+      return pending(s).map((q) => queueItemOf(q, s));
+    },
+    async approve(item, body) {
+      await latency();
+      const s = requireProfile();
+      const q = pending(s).find((x) => x.id === item.id);
+      if (!q) throw new ApiError(404, "not_found", "This item was already decided.");
+      s.extra = [...s.extra, { ...q.opportunity, requirements: body.requirements?.trim() || null, fee: body.fee?.trim() || null, checkedHoursAgo: 0 }];
+      s.decisions[q.id] = { status: "approved", reason: null };
+      commit();
+    },
+    async reject(item, reason) {
+      await latency();
+      const s = requireProfile();
+      if (!reason.trim()) throw new ApiError(422, "validation_failed", "Choose a reason to reject.", [{ field: "reason", message: "Choose a reason to reject." }]);
+      const q = pending(s).find((x) => x.id === item.id);
+      if (!q) throw new ApiError(404, "not_found", "This item was already decided.");
+      s.decisions[q.id] = { status: "rejected", reason: reason.trim() };
+      commit();
+    },
+    async adminSources() {
+      await latency();
+      maybeFail();
+      const s = requireProfile();
+      return SOURCES.map((x): SourceRow => ({
+        id: x.id,
+        name: x.name,
+        kind: x.kind,
+        status: s.sourcesOff.includes(x.id) ? "disabled" : x.status,
+        last_success_at: x.lastSuccessHoursAgo === null ? null : new Date(Date.now() - x.lastSuccessHoursAgo * 3600_000).toISOString(),
+        consecutive_failures: x.failures,
+        last_run: x.lastRun,
+      }));
+    },
+    async setSourceStatus(id, status) {
+      await latency();
+      const s = requireProfile();
+      const src = SOURCES.find((x) => x.id === id);
+      if (!src) throw new ApiError(404, "not_found", "Source not found.");
+      if (src.status === "blocked") throw new ApiError(409, "conflict", "A blocked source can't be re-enabled. Replace it instead.");
+      s.sourcesOff = status === "disabled" ? [...new Set([...s.sourcesOff, id])] : s.sourcesOff.filter((x) => x !== id);
+      commit();
+    },
   };
 }

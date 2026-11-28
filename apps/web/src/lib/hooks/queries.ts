@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, ApiError, type FeedItem, type FeedQuery, type MePatch, type SavedItem, type SavedPatch } from "@/lib/api";
+import { api, ApiError, type FeedItem, type FeedQuery, type MePatch, type QueueItem, type SavedItem, type SavedPatch, type SubmissionInput } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import { formatDay } from "@/lib/format";
 
@@ -12,6 +12,9 @@ export const keys = {
   saved: ["saved"] as const,
   reminders: ["reminders"] as const,
   ref: (name: string) => ["ref", name] as const,
+  submissions: ["submissions"] as const,
+  queue: ["admin", "queue"] as const,
+  sources: ["admin", "sources"] as const,
 };
 
 const retry = (count: number, err: unknown) => !(err instanceof ApiError && err.status < 500 && err.status !== 0) && count < 1;
@@ -151,5 +154,44 @@ export function useResetLearned() {
       toast("Every topic is back to full weight.");
     },
     onError: () => toast("Couldn't reset. Try again."),
+  });
+}
+
+export const useMySubmissions = () => useQuery({ queryKey: keys.submissions, queryFn: () => api.mySubmissions(), retry });
+export const useAdminQueue = () => useQuery({ queryKey: keys.queue, queryFn: () => api.adminQueue(), retry });
+export const useAdminSources = () => useQuery({ queryKey: keys.sources, queryFn: () => api.adminSources(), retry });
+
+/** Errors are returned to the form, which shows them inline (§ 11 Submit a listing). */
+export function useSubmitListing() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: SubmissionInput) => api.submit(body),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: keys.submissions });
+      qc.invalidateQueries({ queryKey: keys.queue });
+    },
+  });
+}
+
+export function useDecide() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (d: { item: QueueItem; approve: true; requirements: string | null; fee: string | null } | { item: QueueItem; approve: false; reason: string }) =>
+      d.approve ? api.approve(d.item, { requirements: d.requirements, fee: d.fee }) : api.reject(d.item, d.reason),
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: keys.queue });
+      qc.invalidateQueries({ queryKey: keys.submissions });
+      qc.invalidateQueries({ queryKey: ["feed"] });
+    },
+  });
+}
+
+export function useSetSourceStatus() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: number; status: "ok" | "disabled" }) => api.setSourceStatus(id, status),
+    onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't update the source. Try again."),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.sources }),
   });
 }
