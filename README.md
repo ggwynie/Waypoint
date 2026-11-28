@@ -64,15 +64,19 @@ uv run waypoint-pipeline run --fixtures --dry-run
 
 Python tests build a throwaway local Postgres with `pgserver`; they never touch the shared project.
 
-### Deploy the API on Vercel
+### Deploy on Vercel (one project, two services)
 
-The proposal planned Render, but a Render Blueprint needs a payment card, so the API runs on Vercel's free Hobby plan as a second project from this repository:
+The proposal planned Render, but a Render Blueprint needs a payment card, so web and API run as one Vercel project on the free Hobby plan, using Vercel Services (beta). `vercel.json` defines:
 
-- **Root Directory:** the repository root (the web project keeps `apps/web`). Vercel finds `index.py`, installs from `uv.lock` with Python 3.12, and bundles only `apps/api` and `packages/core` (`vercel.json`).
-- **Environment variables:** `DATABASE_URL` (Supabase transaction pooler, port **6543**), `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REMINDER_LINK_HMAC_KEY`, `WEB_ORIGIN` (the web app's production URL, no trailing slash).
-- Then set `NEXT_PUBLIC_API_URL` in the web project to the API's URL and redeploy the web. Scheduled jobs stay on GitHub Actions.
+- `web`: `apps/web` (Next.js), public at every path except `/v1`.
+- `api`: repository root (`index.py` → `waypoint_api.main:app`, installed from `uv.lock`, only `apps/api` and `packages/core` bundled), public at `/v1/*`. The API sees the original path, so its `/v1` routes need no change.
 
-`render.yaml` stays for a host with a card on file.
+No bindings: the web calls the API only from the browser, on the same domain. Import the repository once with Root Directory `./`, then set these environment variables:
+
+- `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY`, and `NEXT_PUBLIC_API_URL` = `/` (same domain).
+- `DATABASE_URL` (Supabase transaction pooler, port **6543**), `SUPABASE_URL`, `SUPABASE_JWKS_URL`, `SUPABASE_SERVICE_ROLE_KEY`, `REMINDER_LINK_HMAC_KEY`, `WEB_ORIGIN` (the project's production URL, no trailing slash).
+
+Scheduled jobs stay on GitHub Actions. `render.yaml` stays for a host with a card on file.
 
 ### Checks
 
