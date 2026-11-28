@@ -336,6 +336,12 @@ function meOf(s: Store & { profile: NonNullable<Store["profile"]> }): Me {
   };
 }
 
+/** Same rule as the API: measuring from home needs a home district. */
+function requireHomeDistrict(p: { distance_origin: string; home_district_code: string | null }) {
+  if (p.distance_origin === "home" && !p.home_district_code)
+    throw new ApiError(422, "validation_failed", "Check the highlighted fields.", [{ field: "home_district_code", message: "Pick your home district, or measure from campus." }]);
+}
+
 function validate(body: MePatch) {
   const details: { field: string; message: string }[] = [];
   if (body.radius_km !== undefined && (body.radius_km < 1 || body.radius_km > 100)) details.push({ field: "radius_km", message: "Use a radius from 1 to 100 km." });
@@ -404,7 +410,9 @@ export function createMockApi(): WaypointApi {
       validate(body);
       const s = store();
       const base = seed().profile!;
-      s.profile = { ...base, tags: [], ...s.profile, ...body, display_name: body.display_name ?? getDemoSession()?.name ?? base.display_name };
+      const next = { ...base, tags: [], ...s.profile, ...body, display_name: body.display_name ?? getDemoSession()?.name ?? base.display_name };
+      requireHomeDistrict(next);
+      s.profile = next;
       commit();
       return meOf(requireProfile());
     },
@@ -412,7 +420,9 @@ export function createMockApi(): WaypointApi {
       await latency();
       validate(body);
       const s = requireProfile();
-      s.profile = { ...s.profile, ...body };
+      const next = { ...s.profile, ...body };
+      requireHomeDistrict(next);
+      s.profile = next;
       commit();
       return meOf(s);
     },

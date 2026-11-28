@@ -29,6 +29,11 @@ export default function RadiusPage() {
   const toggleSave = useToggleSave();
   const [draft, setDraft] = useState<number | null>(null);
   const [sel, setSel] = useState<string | null>(null);
+  // "My home" without a saved district: show the district picker first, save both together.
+  const [pickingHome, setPickingHome] = useState(false);
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("origin") === "home") setPickingHome(true);
+  }, []);
 
   useEffect(() => {
     if (draft === null || !me || draft === me.radius_km) return;
@@ -80,12 +85,19 @@ export default function RadiusPage() {
       <GlassPanel as="aside" aria-label="Radius settings" className="flex-[1_1_360px] gap-5 p-6 max-[760px]:p-4">
         <RadiusControl value={R} onChange={setDraft} />
         <OriginFields
-          origin={me.distance_origin}
+          origin={pickingHome && !me.home_district_code ? "home" : me.distance_origin}
           districtCode={me.home_district_code}
           campus={campus}
           districts={ref.districts.data ?? []}
-          onOrigin={(distance_origin) => patch.mutate({ distance_origin })}
-          onDistrict={(home_district_code) => patch.mutate({ home_district_code })}
+          onOrigin={(distance_origin) => {
+            if (distance_origin === "home" && !me.home_district_code) return setPickingHome(true);
+            setPickingHome(false);
+            if (distance_origin !== me.distance_origin) patch.mutate({ distance_origin });
+          }}
+          onDistrict={(home_district_code) => {
+            patch.mutate(pickingHome ? { home_district_code, distance_origin: "home" } : { home_district_code });
+            setPickingHome(false);
+          }}
         />
         <fieldset className="m-0 flex flex-col gap-2 border-0 p-0">
           <legend className="mb-2 p-0 text-sm font-semibold">If nothing is within range, show me</legend>
