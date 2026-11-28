@@ -129,12 +129,12 @@
   --city-grass: #1d4d4a; --city-grass-side: #163c3c; --city-soil: #13263d; --city-soil-dark: #0b1729;
   --city-pad: #263e63; --city-road: #0a1220; --city-lane: #7fa3d6; --city-water: #1460a0; --city-sand: #2b4b6e;
   --city-park: #1c5a4a; --city-tree-1: #2fae84; --city-tree-2: #249370; --city-tree-3: #3cc495; --city-trunk: #3b2f25;
-  --city-wall-1: #3d5a8a; --city-wall-2: #365283; --city-wall-3: #4a6a9e; --city-wall-4: #43629a; --city-wall-5: #526596; --city-wall-6: #304d7c; --city-wall-7: #3a5788; --city-wall-8: #476397;
-  --city-roof-1: #6684c0; --city-roof-2: #5876b3; --city-roof-3: #7290c9; --city-roof-4: #5f7fbd; --city-roof-5: #6b7fc4; --city-roof-6: #7a95cf;
-  --city-flat-roof: #55709f; --city-ac: #6c86b3; --city-fountain: #2a7ca8; --city-cloud: #6b7fa3;
-  --city-fade: #16223a; --city-window: #ffd58a; --city-window-2: #8fe6ff; --city-glass: #000000; --city-lamp: #ffd58a;
+  --city-wall-1: #4a6898; --city-wall-2: #557a7c; --city-wall-3: #646e8c; --city-wall-4: #7a6352; --city-wall-5: #5d7456; --city-wall-6: #7a6360; --city-wall-7: #4d6c94; --city-wall-8: #6b7286;
+  --city-roof-1: #b5654a; --city-roof-2: #5f7a9a; --city-roof-3: #6f9a72; --city-roof-4: #9a7a5a; --city-roof-5: #7a8ca8; --city-roof-6: #8a5a5a;
+  --city-flat-roof: #4b5f84; --city-ac: #6c86b3; --city-fountain: #2a7ca8; --city-cloud: #6b7fa3;
+  --city-fade: #16223a; --city-window: #f6cf86; --city-window-2: #9fdcf2; --city-glass: #000000; --city-lamp: #ffd58a;
   --city-venue-wall: #4a6696; --city-venue-grey: #4b5872; --city-campus: #cbd5e1; --city-campus-tower: #e2e8f0; --city-flag: #e2445c; --city-pole: #d0d6de;
-  --city-home-wall: #dce7f5; --city-sky-light: #7ba3ff; --city-ground-light: #0b1424; --city-sun: #a9c4ff;
+  --city-home-wall: #dce7f5; --city-sky-light: #b8c3dc; --city-ground-light: #0b1424; --city-sun: #d2dbf5;
 }
 
 [data-theme="light"] {
@@ -223,7 +223,7 @@
   --city-pad: #eef1e8; --city-road: #5c6575; --city-lane: #ffffff; --city-water: #4fb6ea; --city-sand: #f0d896;
   --city-park: #8fd06a; --city-tree-1: #4fb84d; --city-tree-2: #36994a; --city-tree-3: #6fc955; --city-trunk: #8b6244;
   --city-wall-1: #ffd0a1; --city-wall-2: #ffaf83; --city-wall-3: #94cdf0; --city-wall-4: #a2db93; --city-wall-5: #c3adf0; --city-wall-6: #f8d25e; --city-wall-7: #f2937c; --city-wall-8: #ece4d2;
-  --city-roof-1: #dd5f3e; --city-roof-2: #2f74bf; --city-roof-3: #43965a; --city-roof-4: #eda21d; --city-roof-5: #7a59c9; --city-roof-6: #cf4740;
+  --city-roof-1: #dd5f3e; --city-roof-2: #5a7896; --city-roof-3: #43965a; --city-roof-4: #b07a4a; --city-roof-5: #6b7584; --city-roof-6: #cf4740;
   --city-flat-roof: #aeb8c6; --city-ac: #e9edf2; --city-fountain: #9cd8f2; --city-cloud: #ffffff;
   --city-fade: #c2c9d3; --city-window: #9cc4dd; --city-window-2: #9cc4dd; --city-glass: #ffffff; --city-lamp: #ffd58a;
   --city-venue-wall: #ffffff; --city-venue-grey: #b7bec9; --city-campus: #2a2e37; --city-campus-tower: #3b4150; --city-flag: #e2445c; --city-pole: #d0d6de;

@@ -60,7 +60,8 @@ type Venue = { g: THREE.Group; body: THREE.Mesh; roof: THREE.Mesh; awn: THREE.Me
 
 const boxGeo = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 
-function windowTex(rows: number, base: string, lit: string[] | null, glass: string) {
+/** One glass band per floor. With `lit`, only about a fifth of the floors glow, and only part of each band. */
+function windowTex(rows: number, base: string, lit: string[] | null, glass: string, seed = 1) {
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 32 * rows;
@@ -68,11 +69,17 @@ function windowTex(rows: number, base: string, lit: string[] | null, glass: stri
   if (!g) return null;
   g.fillStyle = base;
   g.fillRect(0, 0, c.width, c.height);
-  for (let r = 0; r < rows; r++)
-    for (let k = 0; k < 3; k++) {
-      g.fillStyle = lit ? (rnd(r * 7 + k, rows) < 0.42 ? pick(lit, rnd(k, r)) : base) : glass;
-      g.fillRect(6 + k * 20, r * 32 + 9, 12, 14);
+  for (let r = 0; r < rows; r++) {
+    if (!lit) {
+      g.fillStyle = glass;
+      g.fillRect(5, r * 32 + 11, 54, 10);
+      continue;
     }
+    if (rnd(r * 7 + seed, rows) > 0.22) continue;
+    const start = 5 + Math.floor(rnd(r, seed) * 20), len = 14 + Math.floor(rnd(seed, r) * 26);
+    g.fillStyle = pick(lit, rnd(r + seed, 3));
+    g.fillRect(start, r * 32 + 12, Math.min(len, 59 - start), 8);
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 4;
@@ -276,7 +283,8 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     inst(geo.box, std(P.pad), pads, { cast: false, rise: false, tint: false });
 
     // White and black below are neutral multipliers (no tint, no glow), not theme colours: walls take their colour per instance.
-    const cls = [2, 4, 7].map((rows) => ({ rows, items: [] as Inst[], tex: windowTex(rows, "#ffffff", null, dark ? P.glass : P.window), emi: dark ? windowTex(rows, P.glass, [P.window, P["window-2"]], P.glass) : null }));
+    const cls = [2, 4, 7].map((rows, i) => ({ rows, items: [] as Inst[], tex: windowTex(rows, "#ffffff", null, dark ? P.glass : P.window), emi: dark && i > 0 ? windowTex(rows, P.glass, [P.window, P["window-2"]], P.glass, i * 5) : null }));
+    const rounds: Inst[] = [], tanks: Inst[] = [];
     const flatRoofs: Inst[] = [], acs: Inst[] = [], houses: Inst[] = [], hroofs: Inst[] = [], grassPads: Inst[] = [], trunks: Inst[] = [], crowns: Inst[] = [], plazas: Inst[] = [], fountains: Inst[] = [];
     const add = (arr: Inst[], o: Inst) => arr.push({ ...o, delay: Math.hypot(o.x - inp.origin.x, o.z - inp.origin.z) * 14 });
     const tree = (tx: number, tz: number, s: number, y: number, cx: number, cz: number) => {
@@ -317,16 +325,38 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
               if (r2 > 0.45) tree(x + 0.9, z - 0.9, 0.85, 0.1, x, z);
             } else {
               const h = 1.2 + r2 * 1.6 + cbd * 3.4 + (r > 0.85 ? 1.2 : 0);
-              const k = h < 1.55 ? 0 : h < 2.9 ? 1 : 2;
               const w = 1.45 + rnd(x, z) * 0.55, dd = 1.45 + rnd(z, x) * 0.55;
-              add(cls[k].items, { x, z, y: 0.1, sx: w, sy: h, sz: dd, color: pick(walls, r * 7.1), cx: x, cz: z });
-              add(flatRoofs, { x, z, y: 0.1 + h, sx: w + 0.12, sy: 0.12, sz: dd + 0.12, color: P["flat-roof"], cx: x, cz: z });
-              if (r2 > 0.3) add(acs, { x: x + (r - 0.5) * 0.6, z: z + (r2 - 0.5) * 0.6, y: 0.22 + h, sx: 0.35, sy: 0.22, sz: 0.3, color: P.ac, cx: x, cz: z });
+              const wall = pick(walls, r * 7.1);
+              // Coloured roofs on about a third of the blocks: from above, the roof is what separates one block from the next.
+              const cap = rnd(x * 2.2, z * 3.3) < 0.35 ? pick(roofs, r2 * 4.1) : P["flat-roof"];
+              const form = rnd(x * 5.3, z * 0.7);
+              const klass = (hh: number) => (hh < 1.55 ? 0 : hh < 2.9 ? 1 : 2);
+              if (form < 0.2 && h > 2) {
+                add(rounds, { x, z, y: 0.1, sx: w * 0.5, sy: h, sz: w * 0.5, color: wall, cx: x, cz: z });
+                add(tanks, { x, z, y: 0.1 + h, sx: w * 0.52, sy: 0.14, sz: w * 0.52, color: cap, cx: x, cz: z });
+              } else if (form < 0.45 && h > 2.4) {
+                const h1 = h * 0.6;
+                add(cls[klass(h1)].items, { x, z, y: 0.1, sx: w, sy: h1, sz: dd, color: wall, cx: x, cz: z });
+                add(flatRoofs, { x, z, y: 0.1 + h1, sx: w + 0.12, sy: 0.12, sz: dd + 0.12, color: P["flat-roof"], cx: x, cz: z });
+                add(cls[klass(h - h1)].items, { x: x - w * 0.12, z: z - dd * 0.12, y: 0.22 + h1, sx: w * 0.6, sy: h - h1, sz: dd * 0.6, color: wall, cx: x, cz: z });
+                add(flatRoofs, { x: x - w * 0.12, z: z - dd * 0.12, y: 0.22 + h, sx: w * 0.6 + 0.1, sy: 0.12, sz: dd * 0.6 + 0.1, color: cap, cx: x, cz: z });
+              } else if (form > 0.8 && h < 2.2) {
+                const lh = Math.max(0.8, h * 0.6);
+                add(cls[0].items, { x, z, y: 0.1, sx: w * 1.25, sy: lh, sz: dd * 0.8, color: wall, cx: x, cz: z });
+                add(flatRoofs, { x, z, y: 0.1 + lh, sx: w * 1.25 + 0.12, sy: 0.12, sz: dd * 0.8 + 0.12, color: cap, cx: x, cz: z });
+                add(tanks, { x: x + w * 0.3, z, y: 0.22 + lh, sx: 0.28, sy: 0.45, sz: 0.28, color: P.ac, cx: x, cz: z });
+              } else {
+                add(cls[klass(h)].items, { x, z, y: 0.1, sx: w, sy: h, sz: dd, color: wall, cx: x, cz: z });
+                add(flatRoofs, { x, z, y: 0.1 + h, sx: w + 0.12, sy: 0.12, sz: dd + 0.12, color: cap, cx: x, cz: z });
+                if (r2 > 0.3) add(acs, { x: x + (r - 0.5) * 0.6, z: z + (r2 - 0.5) * 0.6, y: 0.22 + h, sx: 0.35, sy: 0.22, sz: 0.3, color: P.ac, cx: x, cz: z });
+              }
             }
           }
       }
     const white = "#ffffff";
-    cls.forEach((c) => inst(geo.box, std(white, { map: c.tex, emissive: c.emi ? "#ffffff" : "#000000", emissiveMap: c.emi, emissiveIntensity: c.emi ? 0.95 : 0 }), c.items));
+    cls.forEach((c) => inst(geo.box, std(white, { map: c.tex, emissive: c.emi ? "#ffffff" : "#000000", emissiveMap: c.emi, emissiveIntensity: c.emi ? 0.55 : 0 }), c.items));
+    inst(geo.cyl, std(white, { map: cls[1].tex, emissive: cls[1].emi ? "#ffffff" : "#000000", emissiveMap: cls[1].emi, emissiveIntensity: cls[1].emi ? 0.55 : 0 }), rounds);
+    inst(geo.cyl, std(white), tanks);
     inst(geo.box, std(white), flatRoofs);
     inst(geo.box, std(white), acs);
     inst(geo.box, std(white), houses);
@@ -339,9 +369,9 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     if (dark) {
       const lp: Inst[] = [];
       for (let k = -3; k <= 3; k++)
-        for (let j = -4; j <= 4; j++) {
+        for (let j = -4; j <= 4; j += 2) {
           const a = k * 9 + 0.62, b = j * 9 + 4.5;
-          if (a + b > -35) lp.push({ x: a, z: b, y: 0.1, sx: 0.12, sy: 0.12, sz: 0.12, color: P.lamp }, { x: b, z: a, y: 0.1, sx: 0.12, sy: 0.12, sz: 0.12, color: P.lamp });
+          if (a + b > -35) lp.push({ x: a, z: b, y: 0.1, sx: 0.09, sy: 0.09, sz: 0.09, color: P.lamp }, { x: b, z: a, y: 0.1, sx: 0.09, sy: 0.09, sz: 0.09, color: P.lamp });
         }
       inst(geo.lamp, new THREE.MeshBasicMaterial({ color: "#ffffff" }), lp, { cast: false, tint: false });
     }
