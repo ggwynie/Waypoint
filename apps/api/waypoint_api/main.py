@@ -11,7 +11,7 @@ from fastapi.middleware.gzip import GZipMiddleware
 
 from . import errors
 from .config import settings
-from .routes import admin, feed, feedback, me, public, saved, submissions
+from .routes import admin, feed, feedback, me, pilot, public, saved, submissions
 
 logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s %(message)s")
 
@@ -41,6 +41,6 @@ async def security_headers(request: Request, call_next: Callable[[Request], Awai
 
 
 v1 = APIRouter(prefix="/v1")
-for module in (public, me, feed, saved, feedback, submissions, admin):
+for module in (public, me, feed, saved, feedback, pilot, submissions, admin):
     v1.include_router(module.router)
 app.include_router(v1)

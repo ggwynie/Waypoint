@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
-import { api, ApiError, type FeedItem, type FeedQuery, type MePatch, type QueueItem, type SavedItem, type SavedPatch, type SubmissionInput } from "@/lib/api";
+import { api, ApiError, type FeedItem, type FeedQuery, type Me, type MePatch, type QueueItem, type SavedItem, type SavedPatch, type SubmissionInput } from "@/lib/api";
 import { useToast } from "@/lib/toast";
 import { formatDay } from "@/lib/format";
 
@@ -194,4 +194,59 @@ export function useSetSourceStatus() {
     onError: (e) => toast(e instanceof ApiError ? e.message : "Couldn't update the source. Try again."),
     onSettled: () => qc.invalidateQueries({ queryKey: keys.sources }),
   });
+}
+
+/* Pilot (Data.md § 7, proposal § 6.5). Ratings and impressions are sent only for students who joined it. */
+export const PILOT_CONSENT_VERSION = "pilot-2026-12-v1";
+
+export function usePilot() {
+  const qc = useQueryClient();
+  const toast = useToast();
+  const onSuccess = (me: Me) => qc.setQueryData(keys.me, me);
+  const onError = (e: unknown) => toast(e instanceof ApiError ? e.message : "Couldn't save that. Try again.");
+  return {
+    join: useMutation({ mutationFn: () => api.joinPilot(PILOT_CONSENT_VERSION), onSuccess, onError }),
+    keep: useMutation({ mutationFn: (keep: boolean) => api.patchPilot(keep), onSuccess, onError }),
+  };
+}
+
+export function useRate() {
+  const toast = useToast();
+  return useMutation({
+    mutationFn: ({ id, rank, relevant }: { id: string; rank: number; relevant: boolean }) => api.rate(id, rank, relevant),
+    onError: () => toast("Couldn't save your rating. Try again."),
+  });
+}
+
+const seenThisVisit = new Set<string>();
+
+/** "First seen": once a card has been at least half visible for a second (Data.md § 7 impressions). Best effort, never shown. */
+export function useImpression(id: string, enabled: boolean) {
+  const [el, setEl] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!enabled || !el || seenThisVisit.has(id) || typeof IntersectionObserver === "undefined") return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const io = new IntersectionObserver(
+      ([entry]) => {
+        if (entry.isIntersecting && entry.intersectionRatio >= 0.5) {
+          timer ??= setTimeout(() => {
+            if (seenThisVisit.has(id)) return;
+            seenThisVisit.add(id);
+            io.disconnect();
+            api.impression(id).catch(() => seenThisVisit.delete(id));
+          }, 1000);
+        } else if (timer) {
+          clearTimeout(timer);
+          timer = undefined;
+        }
+      },
+      { threshold: [0, 0.5, 1] },
+    );
+    io.observe(el);
+    return () => {
+      io.disconnect();
+      if (timer) clearTimeout(timer);
+    };
+  }, [id, enabled, el]);
+  return setEl;
 }

@@ -78,6 +78,12 @@ class Learned(BaseModel):
     last_clicked_at: str
 
 
+class Pilot(BaseModel):
+    pilot_consent_version: str
+    joined_at: str
+    keep_account: bool
+
+
 class Me(BaseModel):
     display_name: str
     email: str
@@ -98,6 +104,15 @@ class Me(BaseModel):
     origin: LatLng | None
     campus: LatLng | None
     is_admin: bool
+    pilot: Pilot | None = None
+
+
+class PilotJoin(In):
+    pilot_consent_version: Annotated[Text, Field(min_length=1, max_length=40, pattern=r"^pilot-[0-9]{4}-[0-9]{2}-v[0-9]+$")]
+
+
+class PilotPatch(In):
+    keep_account: bool
 
 
 class MePatch(In):

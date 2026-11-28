@@ -121,11 +121,12 @@ def test_delete_account_needs_email_and_removes_rows(client, make_student, make_
     lid = make_listing()
     client.post(f"/v1/saved/{lid}", headers=s.h)
     client.post("/v1/feedback", json={"opportunity_id": lid, "kind": "not_relevant"}, headers=s.h)
+    client.post("/v1/pilot/join", json={"pilot_consent_version": "pilot-2026-12-v1"}, headers=s.h)
     wrong = client.request("DELETE", "/v1/me", json={"confirm_email": "nope@example.com"}, headers=s.h)
     assert wrong.status_code == 422 and wrong.json()["error"]["details"][0]["field"] == "confirm_email"
     r = client.request("DELETE", "/v1/me", json={"confirm_email": s.email.upper()}, headers=s.h)
     assert r.status_code == 204
-    for table in ("profiles", "profile_tags", "saved_items", "reminders", "feedback_events", "hidden_items"):
+    for table in ("profiles", "profile_tags", "saved_items", "reminders", "feedback_events", "hidden_items", "pilot_participants"):
         col = "id" if table == "profiles" else "profile_id"
         assert sql(f"select count(*) as n from app.{table} where {col} = %s", (s.id,))[0]["n"] == 0, table  # noqa: S608
     actions = [r["action"] for r in sql("select action from app.audit_log where entity_id = %s order by at", (s.id,))]

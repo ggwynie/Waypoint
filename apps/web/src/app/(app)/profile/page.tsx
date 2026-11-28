@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
+import { PilotSection } from "@/components/pilot/pilot-section";
 import { CampusPicker } from "@/components/shell/place-pickers";
 import { Button } from "@/components/ui/button";
 import { ToggleChip } from "@/components/ui/chips";
@@ -113,6 +114,8 @@ export default function ProfilePage() {
             </div>
           </div>
         ))}
+
+        <PilotSection me={me} />
 
         <div className="flex flex-col gap-2.5 rounded-[16px] border p-4" style={{ borderColor: "var(--danger-solid)" }}>
           <h2 className="m-0 text-[15px] font-bold text-warn">Delete account</h2>

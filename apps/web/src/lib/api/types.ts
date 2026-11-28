@@ -91,8 +91,11 @@ export const me = z.object({
   origin: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   campus: z.object({ lat: z.number(), lng: z.number() }).nullable(),
   is_admin: z.boolean(),
+  // Set once the student joins the two-week pilot (Data.md § 7); only then are ratings and impressions sent.
+  pilot: z.object({ pilot_consent_version: z.string(), joined_at: z.string(), keep_account: z.boolean() }).nullable().optional(),
 });
 export type Me = z.infer<typeof me>;
+export type Pilot = NonNullable<Me["pilot"]>;
 export type MePatch = Partial<
   Pick<
     Me,

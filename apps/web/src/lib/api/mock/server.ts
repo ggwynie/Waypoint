@@ -48,7 +48,9 @@ const TRUST_LABEL: Record<TrustLevel, string> = {
 type SavedRow = { saved_at: string; muted: boolean; found_timing: FoundTiming | null; outcome: Outcome | null };
 type DemoSubmission = Omit<Submission, "status" | "review_reason"> & { queueId: string };
 type Store = {
-  profile: Omit<Me, "email" | "learned" | "origin" | "campus" | "is_admin"> | null;
+  profile: Omit<Me, "email" | "learned" | "origin" | "campus" | "is_admin" | "pilot"> | null;
+  pilot?: Me["pilot"];
+  ratings?: Record<string, boolean>;
   saved: Record<string, SavedRow>;
   hidden: string[];
   events: { opportunity_id: string; tag: string; created_at: string }[];
@@ -330,6 +332,7 @@ function meOf(s: Store & { profile: NonNullable<Store["profile"]> }): Me {
     campus: o.campus,
     // The demo is a prototype for the whole team, so everyone can open Admin.
     is_admin: true,
+    pilot: s.pilot ?? null,
   };
 }
 
@@ -507,6 +510,30 @@ export function createMockApi(): WaypointApi {
         if (i >= 0) s.events.splice(i, 1);
       }
       commit();
+    },
+    async joinPilot(pilot_consent_version) {
+      await latency();
+      const s = requireProfile();
+      s.pilot = { pilot_consent_version, joined_at: s.pilot?.joined_at ?? new Date().toISOString(), keep_account: s.pilot?.keep_account ?? false };
+      commit();
+      return meOf(s);
+    },
+    async patchPilot(keep_account) {
+      await latency();
+      const s = requireProfile();
+      if (!s.pilot) throw new ApiError(404, "not_found", "You haven't joined the pilot.");
+      s.pilot = { ...s.pilot, keep_account };
+      commit();
+      return meOf(s);
+    },
+    async rate(opportunityId, _rank, relevant) {
+      await latency();
+      const s = requireProfile();
+      s.ratings = { ...(s.ratings ?? {}), [opportunityId]: relevant };
+      commit();
+    },
+    async impression() {
+      requireProfile();
     },
     async resetLearned() {
       await latency();

@@ -14,7 +14,7 @@ from ..config import settings
 from ..db import Db
 from ..errors import ApiError, field_error
 from ..feed import learned, profile_row
-from ..schemas import DeleteMe, LatLng, Me, MePatch, MePut
+from ..schemas import DeleteMe, LatLng, Me, MePatch, MePut, Pilot
 
 router = APIRouter(prefix="/me", tags=["me"])
 log = logging.getLogger("waypoint.api")
@@ -56,6 +56,18 @@ def me_out(db: Db, uid: str, email: str) -> Me:
     campus = LatLng(lat=p["campus_lat"], lng=p["campus_lng"]) if p["campus_lat"] is not None else None
     origin = (home or campus) if p["distance_origin"] == "home" else (campus or home)
     is_admin = db.execute("select 1 from app.admins where profile_id = %s", (uid,)).fetchone() is not None
+    pilot_row = db.execute(
+        "select pilot_consent_version, joined_at, keep_account from app.pilot_participants where profile_id = %s", (uid,)
+    ).fetchone()
+    pilot = (
+        Pilot(
+            pilot_consent_version=pilot_row["pilot_consent_version"],
+            joined_at=pilot_row["joined_at"].isoformat(),
+            keep_account=pilot_row["keep_account"],
+        )
+        if pilot_row
+        else None
+    )
     return Me(
         display_name=p["display_name"],
         email=email_of(db, uid, email),
@@ -76,6 +88,7 @@ def me_out(db: Db, uid: str, email: str) -> Me:
         origin=origin,
         campus=campus,
         is_admin=is_admin,
+        pilot=pilot,
     )
 
 
