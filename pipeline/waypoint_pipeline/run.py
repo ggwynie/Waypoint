@@ -15,7 +15,7 @@ import psycopg
 from psycopg.types.json import Jsonb
 
 from .clean import detail_links, page_text, sha256
-from .extract import MAX_CALLS_PER_RUN, BudgetSpent, Deferred, Extractor, Result
+from .extract import MAX_CALLS_PER_RUN, PROMPT_VERSION, BudgetSpent, Deferred, Extractor, Result
 from .fetch import Blocked, Fetcher, FetchError, NotAllowed, Page
 from .merge import merge
 from .validate import District, Issue, check_item, load_synonyms
@@ -146,7 +146,10 @@ def process_page(
             stats.rejected += 1
         else:
             accepted.append(item)
-    status = "rejected" if (items == [] and issues) or (items and not accepted) else ("needs_review" if issues else "valid")
+    if items == [] and not issues:
+        # Out-of-scope pages (staff notices, scholarships, past events) come back empty: record why, not "valid".
+        issues.append(Issue("L1", "items", "no_items", "no opportunity on this page meets the criteria"))
+    status = "rejected" if items == [] or not accepted else ("needs_review" if issues else "valid")
     if dry_run:
         stats.valid += len(accepted)
         log.info("dry run: %s → %d items, %d accepted", page.url[:80], len(items), len(accepted))
@@ -165,7 +168,7 @@ def process_page(
     ext = db.execute(
         """insert into app.extractions (raw_page_id, model, prompt_version, payload, status, errors)
            values (%s, %s, %s, %s, %s::app.extraction_status, %s) returning id::text as id""",
-        (raw_id, result.model, "extract_v1", Jsonb(payload), status, Jsonb([x.as_dict() for x in issues])),
+        (raw_id, result.model, PROMPT_VERSION, Jsonb(payload), status, Jsonb([x.as_dict() for x in issues])),
     ).fetchone()
     assert ext is not None
     for item in accepted:

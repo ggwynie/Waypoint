@@ -11,6 +11,34 @@ id,slug,label,kind
 10,public_policy,Public policy,interest
 11,accounting,Accounting,interest
 12,entrepreneurship,Entrepreneurship,interest
+13,web_development,Web development,interest
+14,mobile_development,Mobile apps,interest
+15,cloud,Cloud,interest
+16,game_development,Game development,interest
+17,hardware_iot,Hardware and IoT,interest
+18,robotics,Robotics,interest
+19,product_management,Product management,interest
+20,business_strategy,Business strategy,interest
+21,supply_chain,Supply chain,interest
+22,banking,Banking,interest
+23,law,Law,interest
+24,international_relations,International relations,interest
+25,health,Health,interest
+26,psychology,Psychology,interest
+27,education,Education,interest
+28,environment,Environment,interest
+29,energy,Energy,interest
+30,agriculture_food,Agriculture and food,interest
+31,architecture,Architecture,interest
+32,engineering,Engineering,interest
+33,media_journalism,Media and journalism,interest
+34,film_video,Film and video,interest
+35,music_arts,Music and arts,interest
+36,fashion,Fashion,interest
+37,tourism,Tourism,interest
+38,social_impact,Social impact,interest
+39,writing,Writing,interest
+40,languages,Languages,interest
 101,javascript,JavaScript,skill
 102,python,Python,skill
 103,sql,SQL,skill
@@ -20,3 +48,29 @@ id,slug,label,kind
 107,public_speaking,Public speaking,skill
 108,networking,Networking,skill
 109,copywriting,Copywriting,skill
+110,java,Java,skill
+111,c_cpp,C/C++,skill
+112,php,PHP,skill
+113,react,React,skill
+114,flutter,Flutter,skill
+115,kotlin,Kotlin,skill
+116,r_language,R,skill
+117,machine_learning,Machine learning,skill
+118,data_visualization,Data visualization,skill
+119,git,Git,skill
+120,linux,Linux,skill
+121,autocad,AutoCAD,skill
+122,adobe_photoshop,Photoshop,skill
+123,adobe_illustrator,Illustrator,skill
+124,video_editing,Video editing,skill
+125,photography,Photography,skill
+126,social_media,Social media,skill
+127,seo,SEO,skill
+128,academic_writing,Academic writing,skill
+129,english,English,skill
+130,project_management,Project management,skill
+131,leadership,Leadership,skill
+132,negotiation,Negotiation,skill
+133,financial_analysis,Financial analysis,skill
+134,accounting_software,Accounting software,skill
+135,lab_work,Lab work,skill

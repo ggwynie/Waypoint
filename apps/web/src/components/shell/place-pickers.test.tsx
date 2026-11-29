@@ -1,3 +1,4 @@
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type { Campus, District } from "@/lib/api";
@@ -8,48 +9,69 @@ const DISTRICTS = [
   D("31.72.05", "Pademangan", "Kota Jakarta Utara", "Daerah Khusus Ibukota Jakarta"),
   D("31.72.01", "Penjaringan", "Kota Jakarta Utara", "Daerah Khusus Ibukota Jakarta"),
   D("32.73.01", "Coblong", "Kota Bandung", "Jawa Barat"),
+  D("11.01.01", "Kota Baru", "Kabupaten Aceh Selatan", "Aceh"),
+  D("63.71.01", "Kota Baru", "Kota Banjarmasin", "Kalimantan Selatan"),
 ];
 const CAMPUSES: Campus[] = [
   { id: 93, name: "Universitas Bunda Mulia", district_code: "31.72.05", lat: -6.13, lng: 106.82 },
-  { id: 5, name: "Universitas Indonesia", district_code: "32.76.06", lat: -6.36, lng: 106.83 },
+  { id: 23, name: "Universitas Bina Nusantara", district_code: "31.73.07", lat: -6.2, lng: 106.79 },
 ];
 
 describe("DistrictPicker", () => {
-  it("starts empty and reports only a real district code", async () => {
+  it("finds a district by name and reports its code", async () => {
     const onChange = vi.fn();
     render(<DistrictPicker districts={DISTRICTS} value={null} onChange={onChange} />);
-    expect(screen.getByLabelText("District (kecamatan)")).toBeDisabled();
-    await userEvent.selectOptions(screen.getByLabelText("Province"), "Jawa Barat");
-    await userEvent.selectOptions(screen.getByLabelText("City or regency"), "Kota Bandung");
-    expect(onChange).not.toHaveBeenCalled();
-    await userEvent.selectOptions(screen.getByLabelText("District (kecamatan)"), "32.73.01");
+    await userEvent.type(screen.getByRole("combobox"), "coblong");
+    await userEvent.click(screen.getByRole("option", { name: /Coblong/ }));
     expect(onChange).toHaveBeenCalledExactlyOnceWith("32.73.01");
   });
 
-  it("shows the saved district and never clears it while a new one is being picked", async () => {
+  it("tells same-named districts apart by city", async () => {
+    const onChange = vi.fn();
+    render(<DistrictPicker districts={DISTRICTS} value={null} onChange={onChange} />);
+    await userEvent.type(screen.getByRole("combobox"), "kota baru banjarmasin");
+    expect(screen.getAllByRole("option")).toHaveLength(1);
+    await userEvent.keyboard("{Enter}");
+    expect(onChange).toHaveBeenCalledWith("63.71.01");
+  });
+
+  it("shows the saved district with its city and never reports an empty code", async () => {
     const onChange = vi.fn();
     render(<DistrictPicker districts={DISTRICTS} value="31.72.05" onChange={onChange} />);
-    expect(screen.getByLabelText("Province")).toHaveValue("Daerah Khusus Ibukota Jakarta");
-    expect(screen.getByLabelText("District (kecamatan)")).toHaveValue("31.72.05");
-    await userEvent.selectOptions(screen.getByLabelText("Province"), "Jawa Barat");
+    expect(screen.getByRole("combobox")).toHaveValue("Pademangan");
+    expect(screen.getByText("Kota Jakarta Utara, Daerah Khusus Ibukota Jakarta")).toBeInTheDocument();
+    await userEvent.clear(screen.getByRole("combobox"));
+    await userEvent.tab();
     expect(onChange).not.toHaveBeenCalled();
-    expect(screen.getByLabelText("District (kecamatan)")).toBeDisabled();
+    expect(screen.getByRole("combobox")).toHaveValue("Pademangan");
   });
 });
 
+const withQuery = (ui: React.ReactNode) => render(<QueryClientProvider client={new QueryClient()}>{ui}</QueryClientProvider>);
+
 describe("CampusPicker", () => {
-  it("filters by the search text and picks a campus", async () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  it("finds a campus by the short name students use", async () => {
+    vi.spyOn(globalThis, "fetch").mockResolvedValue(new Response(JSON.stringify({ "23": ["Binus", "BNU"] })));
     const onChange = vi.fn();
-    render(<CampusPicker campuses={CAMPUSES} value={null} onChange={onChange} />);
-    await userEvent.type(screen.getByLabelText("Find your campus"), "bunda");
-    const select = screen.getByLabelText("Campus");
-    expect(select.querySelectorAll("option")).toHaveLength(2); // placeholder + one hit
-    await userEvent.selectOptions(select, "93");
+    withQuery(<CampusPicker campuses={CAMPUSES} value={null} onChange={onChange} />);
+    await userEvent.type(screen.getByRole("combobox"), "binus");
+    await userEvent.click(await screen.findByRole("option", { name: /Bina Nusantara/ }));
+    expect(onChange).toHaveBeenCalledWith(23);
+  });
+
+  it("is one field: type, then pick", async () => {
+    const onChange = vi.fn();
+    withQuery(<CampusPicker campuses={CAMPUSES} value={null} onChange={onChange} />);
+    expect(screen.getAllByRole("combobox")).toHaveLength(1);
+    await userEvent.type(screen.getByRole("combobox"), "bunda");
+    await userEvent.click(screen.getByRole("option", { name: /Bunda Mulia/ }));
     expect(onChange).toHaveBeenCalledWith(93);
   });
 
   it("shows an error when asked", () => {
-    render(<CampusPicker campuses={CAMPUSES} value={null} onChange={() => {}} error="Pick your campus to continue." />);
+    withQuery(<CampusPicker campuses={CAMPUSES} value={null} onChange={() => {}} error="Pick your campus to continue." />);
     expect(screen.getByRole("alert")).toHaveTextContent("Pick your campus to continue.");
   });
 });

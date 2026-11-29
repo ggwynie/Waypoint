@@ -77,7 +77,7 @@ def test_single_source_goes_to_review_then_agreement_publishes(db):
     opp = db.execute("select status::text as s, fee, requirements, trust_level::text as t from app.opportunities").fetchall()
     assert opp == [{"s": "needs_review", "fee": "Free", "requirements": "Teams of two to three active students.", "t": "official"}]
     ext = db.execute("select status::text as s, prompt_version, model from app.extractions").fetchone()
-    assert ext == {"s": "valid", "prompt_version": "extract_v1", "model": "test-model"}
+    assert ext == {"s": "valid", "prompt_version": "extract_v2", "model": "test-model"}
 
     # Unchanged page next day: no new model call, last_verified_at refreshed.
     calls = ex.calls
@@ -253,3 +253,17 @@ def test_model_budget_is_shared_across_sources(db):
     ex = Counting()
     summary = run_daily(db, extractor=ex, fetcher_for=SiteFetcher, now=NOW)
     assert all(summary[str(i)]["pages"] >= 1 for i in range(10, 16))
+
+
+class EmptyExtractor(FakeExtractor):
+    def extract(self, text):
+        self.calls += 1
+        return Result({"items": []}, "test-model")
+
+
+def test_page_without_qualifying_items_is_rejected_with_a_reason(db):
+    enable(db, 13)
+    run_daily(db, extractor=EmptyExtractor(), fetcher_for=SiteFetcher, now=NOW)
+    rows = db.execute("select status::text as s, errors from app.extractions").fetchall()
+    assert rows and all(r["s"] == "rejected" and r["errors"][0]["code"] == "no_items" for r in rows)
+    assert db.execute("select count(*) as n from app.opportunities").fetchone()["n"] == 0

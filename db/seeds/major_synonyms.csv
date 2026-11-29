@@ -3,19 +3,16 @@ computer science,computer_science
 ilmu komputer,computer_science
 informatika,computer_science
 teknik informatika,computer_science
-information technology,computer_science
-teknologi informasi,computer_science
 information systems,information_systems
 sistem informasi,information_systems
 management,management
 manajemen,management
-business administration,management
-administrasi bisnis,management
 accounting,accounting
 akuntansi,accounting
 communication studies,communication_studies
 communication,communication_studies
 ilmu komunikasi,communication_studies
+komunikasi,communication_studies
 visual communication design,visual_communication_design
 desain komunikasi visual,visual_communication_design
 dkv,visual_communication_design
@@ -23,3 +20,137 @@ hospitality and tourism,hospitality_and_tourism
 hospitality,hospitality_and_tourism
 perhotelan,hospitality_and_tourism
 pariwisata,hospitality_and_tourism
+manajemen perhotelan,hospitality_and_tourism
+information technology,information_technology
+teknologi informasi,information_technology
+software engineering,software_engineering
+rekayasa perangkat lunak,software_engineering
+data science,data_science
+sains data,data_science
+computer engineering,computer_engineering
+teknik komputer,computer_engineering
+sistem komputer,computer_engineering
+electrical engineering,electrical_engineering
+teknik elektro,electrical_engineering
+mechanical engineering,mechanical_engineering
+teknik mesin,mechanical_engineering
+civil engineering,civil_engineering
+teknik sipil,civil_engineering
+industrial engineering,industrial_engineering
+teknik industri,industrial_engineering
+chemical engineering,chemical_engineering
+teknik kimia,chemical_engineering
+environmental engineering,environmental_engineering
+teknik lingkungan,environmental_engineering
+architecture,architecture
+arsitektur,architecture
+urban and regional planning,urban_planning
+perencanaan wilayah dan kota,urban_planning
+planologi,urban_planning
+mathematics,mathematics
+matematika,mathematics
+statistics,statistics
+statistika,statistics
+physics,physics
+fisika,physics
+chemistry,chemistry
+kimia,chemistry
+biology,biology
+biologi,biology
+biotechnology,biotechnology
+bioteknologi,biotechnology
+medicine,medicine
+kedokteran,medicine
+pendidikan dokter,medicine
+dentistry,dentistry
+kedokteran gigi,dentistry
+pharmacy,pharmacy
+farmasi,pharmacy
+nursing,nursing
+keperawatan,nursing
+ilmu keperawatan,nursing
+public health,public_health
+kesehatan masyarakat,public_health
+nutrition,nutrition
+gizi,nutrition
+ilmu gizi,nutrition
+psychology,psychology
+psikologi,psychology
+law,law
+hukum,law
+ilmu hukum,law
+economics,economics
+ekonomi,economics
+ilmu ekonomi,economics
+ekonomi pembangunan,economics
+business administration,business_administration
+administrasi bisnis,business_administration
+digital business,digital_business
+bisnis digital,digital_business
+entrepreneurship,entrepreneurship
+kewirausahaan,entrepreneurship
+finance and banking,finance_and_banking
+keuangan dan perbankan,finance_and_banking
+perbankan,finance_and_banking
+marketing,marketing
+pemasaran,marketing
+international relations,international_relations
+hubungan internasional,international_relations
+political science,political_science
+ilmu politik,political_science
+public administration,public_administration
+administrasi publik,public_administration
+administrasi negara,public_administration
+sociology,sociology
+sosiologi,sociology
+english literature,english_literature
+sastra inggris,english_literature
+bahasa dan sastra inggris,english_literature
+indonesian literature,indonesian_literature
+sastra indonesia,indonesian_literature
+japanese studies,japanese_studies
+sastra jepang,japanese_studies
+bahasa jepang,japanese_studies
+teacher education,teacher_education
+pendidikan,teacher_education
+keguruan,teacher_education
+english education,english_education
+pendidikan bahasa inggris,english_education
+primary teacher education,primary_teacher_education
+pgsd,primary_teacher_education
+pendidikan guru sekolah dasar,primary_teacher_education
+interior design,interior_design
+desain interior,interior_design
+product design,product_design
+desain produk,product_design
+fashion design,fashion_design
+desain mode,fashion_design
+tata busana,fashion_design
+film and television,film_and_television
+film dan televisi,film_and_television
+perfilman,film_and_television
+music,music
+musik,music
+seni musik,music
+fine arts,fine_arts
+seni rupa,fine_arts
+culinary arts,culinary_arts
+tata boga,culinary_arts
+seni kuliner,culinary_arts
+agriculture,agriculture
+agroteknologi,agriculture
+pertanian,agriculture
+agribusiness,agribusiness
+agribisnis,agribusiness
+food technology,food_technology
+teknologi pangan,food_technology
+fisheries and marine science,fisheries_and_marine
+perikanan,fisheries_and_marine
+ilmu kelautan,fisheries_and_marine
+forestry,forestry
+kehutanan,forestry
+logistics and supply chain,logistics
+logistik,logistics
+manajemen logistik,logistics
+aviation,aviation
+penerbangan,aviation

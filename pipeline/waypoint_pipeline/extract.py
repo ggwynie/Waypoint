@@ -14,8 +14,15 @@ from typing import Any
 
 import httpx
 
-PROMPT_VERSION = "extract_v1"
-PROMPT = (Path(__file__).resolve().parents[1] / "prompts" / f"{PROMPT_VERSION}.txt").read_text(encoding="utf-8")
+from .validate import SKILLS, TOPICS
+
+PROMPT_VERSION = "extract_v2"
+PROMPT = (
+    (Path(__file__).resolve().parents[1] / "prompts" / f"{PROMPT_VERSION}.txt")
+    .read_text(encoding="utf-8")
+    .replace("{topics}", ", ".join(sorted(TOPICS)))
+    .replace("{skills}", ", ".join(sorted(SKILLS)))
+)
 MAX_CALLS_PER_RUN = 40
 RETRY_AFTER = 20.0
 

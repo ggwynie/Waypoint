@@ -4,6 +4,10 @@
 import type { SavedPatch, WaypointApi } from "../client";
 import {
   ApiError,
+  type Campus,
+  type District,
+  type Major,
+  type Tag,
   type FeedItem,
   type FeedQuery,
   type FitPart,
@@ -76,8 +80,8 @@ function seed(): Store {
       display_name: "Rani Putri",
       semester: 6,
       major_id: 1,
-      campus_id: 1,
-      home_district_code: "pademangan",
+      campus_id: 93,
+      home_district_code: "31.72.05",
       distance_origin: "home",
       radius_km: 25,
       fallback_mode: "online_first",
@@ -165,8 +169,21 @@ function haversine(a: { lat: number; lng: number }, b: { lat: number; lng: numbe
   return 2 * 6371 * Math.asin(Math.sqrt(h));
 }
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
-const label = (slug: string) => TAGS.find((t) => t.slug === slug)?.label ?? slug;
-const majorNames = (ids: number[]) => ids.map((id) => MAJORS.find((m) => m.id === id)?.name ?? "").filter(Boolean);
+/* Reference lists: the national files in public/ref once loaded, else the small demo sets above. */
+const REF: { majors: Major[]; campuses: Campus[]; districts: District[]; tags: Tag[] } = { majors: MAJORS, campuses: CAMPUSES, districts: DISTRICTS, tags: TAGS };
+async function loadRef<K extends keyof typeof REF>(key: K): Promise<(typeof REF)[K]> {
+  try {
+    const res = await fetch(`/ref/${key}.json`);
+    const data: unknown = res.ok ? await res.json() : null;
+    if (Array.isArray(data) && data.length) REF[key] = data as (typeof REF)[K];
+  } catch {
+    /* offline or under test: keep the demo set */
+  }
+  return REF[key];
+}
+
+const label = (slug: string) => REF.tags.find((t) => t.slug === slug)?.label ?? slug;
+const majorNames = (ids: number[]) => ids.map((id) => REF.majors.find((m) => m.id === id)?.name ?? "").filter(Boolean);
 
 const allOpportunities = (s: Store) => [...OPPORTUNITIES, ...s.extra];
 const deadlineOf = (o: DemoOpportunity) => o.deadlineAt ?? todayWib() + o.daysFromToday * DAY;
@@ -185,8 +202,8 @@ function weights(s: Store): Record<string, number> {
 }
 
 function origins(p: NonNullable<Store["profile"]>) {
-  const campus = CAMPUSES.find((c) => c.id === p.campus_id) ?? null;
-  const home = DISTRICTS.find((d) => d.code === p.home_district_code) ?? null;
+  const campus = REF.campuses.find((c) => c.id === p.campus_id) ?? null;
+  const home = REF.districts.find((d) => d.code === p.home_district_code) ?? null;
   const pick = p.distance_origin === "home" ? (home ?? campus) : (campus ?? home);
   return {
     campus: campus ? { lat: campus.lat, lng: campus.lng } : null,
@@ -198,7 +215,7 @@ function origins(p: NonNullable<Store["profile"]>) {
 function score(o: DemoOpportunity, s: Store): FeedItem & { group: "A" | "B" | "C" } {
   const p = s.profile!;
   const W = weights(s);
-  const major = MAJORS.find((m) => m.id === p.major_id)!;
+  const major = REF.majors.find((m) => m.id === p.major_id) ?? REF.majors[0];
   const { origin, word } = origins(p);
   const pos = position(o);
   const km = o.mode === "online" || !pos ? null : origin ? Math.max(1, Math.round(haversine(origin, pos))) : null;
@@ -550,10 +567,10 @@ export function createMockApi(): WaypointApi {
       requireProfile().events = [];
       commit();
     },
-    majors: async () => MAJORS,
-    campuses: async () => CAMPUSES,
-    districts: async () => DISTRICTS,
-    tags: async () => TAGS,
+    majors: () => loadRef("majors"),
+    campuses: () => loadRef("campuses"),
+    districts: () => loadRef("districts"),
+    tags: () => loadRef("tags"),
 
     async submit(body) {
       await latency();
@@ -567,7 +584,7 @@ export function createMockApi(): WaypointApi {
       if (known) throw new ApiError(409, "conflict", "This is already listed.", [{ opportunity_id: known.id, title: known.title }]);
 
       const id = `u${Date.now().toString(36)}`;
-      const district = DISTRICTS.find((d) => d.code === body.district_code) ?? null;
+      const district = REF.districts.find((d) => d.code === body.district_code) ?? null;
       const onsite = body.mode !== "online";
       const opportunity: DemoOpportunity = {
         id,

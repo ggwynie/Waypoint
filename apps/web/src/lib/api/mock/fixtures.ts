@@ -27,38 +27,36 @@ export const MAJORS: Major[] = [
   "Hospitality and Tourism",
 ].map((name, i) => ({ id: i + 1, name, slug: name.toLowerCase().replace(/ /g, "_") }));
 
-const CAMPUS_PX: [string, number, number][] = [
-  ["Bunda Mulia University, Ancol campus", 0, 0],
-  ["Bunda Mulia University, Serpong campus", -380, 330],
-  ["Tarumanagara University", -150, 140],
-  ["Trisakti University", -170, 160],
-  ["BINUS University", -230, 190],
-  ["Atma Jaya Catholic University", -40, 330],
-  ["University of Indonesia", 60, 520],
+// Ids, names and district codes match db/seeds/campuses.csv; positions stay on the demo map.
+const CAMPUS_PX: [number, string, string, number, number][] = [
+  [93, "Universitas Bunda Mulia", "31.72.05", 0, 0],
+  [84, "Universitas Tarumanagara", "31.73.02", -150, 140],
+  [34, "Universitas Trisakti", "31.73.02", -170, 160],
+  [23, "Universitas Bina Nusantara", "31.73.07", -230, 190],
+  [17, "Universitas Katolik Indonesia Atma Jaya", "31.74.02", -40, 330],
+  [5, "Universitas Indonesia", "32.76.06", 60, 520],
 ];
-export const CAMPUSES: Campus[] = CAMPUS_PX.map(([name, x, y], i) => ({
-  id: i + 1,
-  name,
-  district_code: "pademangan",
-  ...fromScenePx(x, y),
-}));
+export const CAMPUSES: Campus[] = CAMPUS_PX.map(([id, name, district_code, x, y]) => ({ id, name, district_code, ...fromScenePx(x, y) }));
 
-const REGIONS: Record<string, Record<string, [number, number]>> = {
-  "North Jakarta": { Pademangan: [20, 15], "Kelapa Gading": [150, 95], "Tanjung Priok": [90, 25], Penjaringan: [-120, 15] },
-  "West Jakarta": { "Grogol Petamburan": [-140, 110], Tambora: [-60, 60], "Kebon Jeruk": [-200, 170] },
-  "Central Jakarta": { Kemayoran: [30, 80], "Cempaka Putih": [60, 140], Menteng: [-10, 200] },
-  "East Jakarta": { "Pulo Gadung": [130, 170], Cakung: [240, 150] },
-  "Tangerang City": { Cipondoh: [-300, 170], Karawaci: [-340, 240] },
-};
-export const DISTRICTS: District[] = Object.entries(REGIONS).flatMap(([city_name, ds]) =>
-  Object.entries(ds).map(([name, [x, y]]) => ({
-    code: name.toLowerCase().replace(/ /g, "_"),
-    name,
-    city_name,
-    province_name: city_name === "Tangerang City" ? "Banten" : "DKI Jakarta",
-    ...fromScenePx(x, y),
-  })),
-);
+// Fallback when public/ref/districts.json can't load (tests). Codes and names match db/seeds/districts.csv.
+const JKT = "Daerah Khusus Ibukota Jakarta";
+const REGIONS: [string, string, string, string, number, number][] = [
+  ["31.72.05", "Pademangan", "Kota Jakarta Utara", JKT, 20, 15],
+  ["31.72.06", "Kelapa Gading", "Kota Jakarta Utara", JKT, 150, 95],
+  ["31.72.02", "Tanjung Priok", "Kota Jakarta Utara", JKT, 90, 25],
+  ["31.72.01", "Penjaringan", "Kota Jakarta Utara", JKT, -120, 15],
+  ["31.73.02", "Grogol Petamburan", "Kota Jakarta Barat", JKT, -140, 110],
+  ["31.73.04", "Tambora", "Kota Jakarta Barat", JKT, -60, 60],
+  ["31.73.05", "Kebon Jeruk", "Kota Jakarta Barat", JKT, -200, 170],
+  ["31.71.03", "Kemayoran", "Kota Jakarta Pusat", JKT, 30, 80],
+  ["31.71.05", "Cempaka Putih", "Kota Jakarta Pusat", JKT, 60, 140],
+  ["31.71.06", "Menteng", "Kota Jakarta Pusat", JKT, -10, 200],
+  ["31.75.02", "Pulogadung", "Kota Jakarta Timur", JKT, 130, 170],
+  ["31.75.06", "Cakung", "Kota Jakarta Timur", JKT, 240, 150],
+  ["36.71.05", "Cipondoh", "Kota Tangerang", "Banten", -300, 170],
+  ["36.71.07", "Karawaci", "Kota Tangerang", "Banten", -340, 240],
+];
+export const DISTRICTS: District[] = REGIONS.map(([code, name, city_name, province_name, x, y]) => ({ code, name, city_name, province_name, ...fromScenePx(x, y) }));
 
 const INTERESTS = ["Software", "Data", "Cyber security", "AI", "UI/UX", "Research", "Marketing", "Finance", "Design", "Public policy", "Accounting", "Entrepreneurship"];
 const SKILLS = ["JavaScript", "Python", "SQL", "Figma", "Excel", "Canva", "Public speaking", "Networking", "Copywriting"];

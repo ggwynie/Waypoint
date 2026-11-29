@@ -7,7 +7,7 @@ type Size = "sm" | "md" | "lg";
 const BASE =
   "inline-flex cursor-pointer items-center justify-center gap-2 font-[inherit] transition-[border-color,filter,opacity] duration-200 disabled:cursor-not-allowed disabled:opacity-50";
 const VARIANTS: Record<ButtonVariant, string> = {
-  primary: "rounded-btn border-0 font-bold text-[var(--on-grad)] [background:var(--grad-primary)] [box-shadow:var(--grad-primary-shadow)] hover:brightness-110",
+  primary: "rounded-btn border-0 font-bold text-[var(--btn-ink)] bg-[var(--btn-bg)] hover:bg-[var(--btn-bg-hover)]",
   ghost: "rounded-btn border border-line bg-transparent font-semibold text-ink hover:border-link",
   quiet: "rounded-field border border-line2 bg-transparent text-muted hover:border-line",
   link: "border-0 bg-transparent p-0 font-semibold text-link underline-offset-2 hover:underline",

@@ -31,7 +31,7 @@ Built so far, and what is still to come. Planned parts are never shown as done.
 - **Schematic map.** Coastline, river and streets are illustrative; distances and directions are real.
 - **No reminder emails yet.** The reminder job is built but no email has been sent: it needs `RESEND_API_KEY` and `MAIL_FROM`.
 - **No listings extracted yet.** The free Gemma model on OpenRouter shares a rate limit with every free user and answered 429 on the first run; the Gemini fallback needs `GEMINI_API_KEY` and `GEMINI_MODEL`. The two UBM sources answered HTTP 523 (site unreachable) that day.
-- **Campus list.** 1,165 campuses come from Wikidata; PDDikti lists more, without coordinates. A missing campus can be added to Wikidata and the seed rebuilt, or the student can measure distance from home.
+- **Campus list.** 1,165 campuses come from Wikidata (searchable by short names such as Binus or UGM); PDDikti lists more, without coordinates. Each university has one location, so a student at another branch (Binus Alam Sutera, for example) measures distance from home; the app says so when "My campus" is picked.
 - **Location matching.** On-site listings map to a kecamatan only when the page names it with its city, or the name is unique in Indonesia; otherwise they go to the admin queue (`city_unmapped`).
 
 ## Run it locally
