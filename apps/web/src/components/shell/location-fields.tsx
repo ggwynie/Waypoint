@@ -38,6 +38,9 @@ export function OriginFields({
         ]}
       />
       {origin === "home" && <DistrictPicker districts={districts} value={districtCode} onChange={onDistrict} error={districtError} />}
+      {origin === "campus" && (
+        <p className="m-0 text-xs leading-normal text-muted">Campus distance uses the university&apos;s main location. At another branch? Measure from home instead.</p>
+      )}
       <div className="flex items-start gap-2 text-xs leading-normal text-muted">
         <LockIcon size={16} className="mt-px shrink-0" style={{ color: "var(--ok-solid)" }} />
         Only your district is stored, never a street address or GPS. Not shown to other students or organizers.
