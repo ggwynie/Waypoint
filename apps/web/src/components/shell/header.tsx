@@ -75,7 +75,7 @@ export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnrea
         onClick={onHowFit}
         aria-label="How Fit is scored"
         className={`${iconBtn} px-3.5`}
-        style={{ borderColor: "var(--vio-line)", background: "var(--vio)", color: "var(--vioInk)" }}
+        style={{ borderColor: "var(--line)", background: "var(--chip)", color: "var(--ink)" }}
       >
         <span aria-hidden="true" className="font-heading text-base font-bold min-[761px]:hidden">
           ?

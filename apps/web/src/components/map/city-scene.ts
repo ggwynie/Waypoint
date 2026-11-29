@@ -295,7 +295,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
       for (const e of [-3.65, 3.65])
         for (const t of [-1.5, 1.5])
           for (const [tx, tz] of [[p.x + t, p.z + e], [p.x + e, p.z + t]]) {
-            if (rnd(tx * 1.7, tz * 2.1) < 0.25 || isBlocked(tx, tz, 1.8)) continue;
+            if (rnd(tx * 1.7, tz * 2.1) < 0.7 || isBlocked(tx, tz, 1.8)) continue;
             tree(tx, tz, 0.55 + rnd(tx, tz) * 0.3, 0.1, tx, tz);
           }
     const offs = [1.5, 4.5, 7.5];
@@ -310,7 +310,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
             const park = r < 0.14 || (d > 30 && rnd(z, x * 2.3) < (d - 30) / 7);
             if (park) {
               add(grassPads, { x, z, sx: 2.5, sy: 0.14, sz: 2.5, y: 0.1, color: P.park, cx: x, cz: z });
-              const n = 3 + Math.floor(r2 * 3);
+              const n = 1 + Math.floor(r2 * 2);
               for (let i = 0; i < n; i++) {
                 const tx = x + (rnd(x + i, z) - 0.5) * 1.9, tz = z + (rnd(z - i, x) - 0.5) * 1.9;
                 tree(tx, tz, 0.7 + rnd(tx, tz) * 0.6, 0.2, x, z);
@@ -322,7 +322,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
               const w = 1.0 + r2 * 0.4, h = 0.75 + r * 0.35, ry = r2 > 0.5 ? 0 : Math.PI / 2;
               add(houses, { x, z, y: 0.1, sx: w, sy: h, sz: w * 0.82, ry, color: pick(walls, r2 * 3.7), cx: x, cz: z });
               add(hroofs, { x, z, y: 0.1 + h, sx: w * 1.05, sy: 0.55 + r2 * 0.25, sz: w * 0.9, ry, color: pick(roofs, r * 5.3), cx: x, cz: z });
-              if (r2 > 0.45) tree(x + 0.9, z - 0.9, 0.85, 0.1, x, z);
+              if (r2 > 0.85) tree(x + 0.9, z - 0.9, 0.85, 0.1, x, z);
             } else {
               const h = 1.2 + r2 * 1.6 + cbd * 3.4 + (r > 0.85 ? 1.2 : 0);
               const w = 1.45 + rnd(x, z) * 0.55, dd = 1.45 + rnd(z, x) * 0.55;

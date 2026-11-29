@@ -53,6 +53,7 @@
   --faint: #8aa0b6;
   --ph: #6f879e;
   --link: #7fe3f5;
+  --btn-bg: #4fd1e8; --btn-bg-hover: #7fe3f5; --btn-ink: #04121f;
   --linkh: #b6f1fb;
   --soft: #9fd8e6;
   --line: rgba(255,255,255,.18);
@@ -146,6 +147,7 @@
   --faint: #5f7187;
   --ph: #8193a8;
   --link: #0e7490;
+  --btn-bg: #0e7490; --btn-bg-hover: #155e75; --btn-ink: #ffffff;
   --linkh: #155e75;
   --soft: #0e7490;
   --line: rgba(30,50,90,.16);

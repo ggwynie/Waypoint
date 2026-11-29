@@ -7,6 +7,7 @@ Sources (download each into its own folder; this script only reads them):
              saved as JSON (see CAMPUS_QUERY)
 
   uv run python -I db/seeds/build_reference.py --wilayah PATH/wilayah.sql --kec PATH/kec --campuses PATH/wd.json
+  uv run python -I db/seeds/build_reference.py --web-only     # only refresh apps/web/public/ref/*.json
 
 Campus ids stay stable: an existing campuses.csv is read first and each Wikidata entity keeps its id.
 """
@@ -28,6 +29,9 @@ CAMPUS_QUERY = """SELECT ?u ?label ?coord WHERE {
   OPTIONAL { ?u rdfs:label ?id FILTER(lang(?id)="id") }
   OPTIONAL { ?u rdfs:label ?en FILTER(lang(?en)="en") }
   BIND(COALESCE(?id, ?en) AS ?label) FILTER(BOUND(?label)) }"""
+
+# Short names students type (Binus, UI, UGM), saved as JSON {qid: [alias, ...]} and passed with --aliases.
+ALIAS_QUERY = """SELECT ?u ?a WHERE { VALUES ?u { wd:Q... } ?u skos:altLabel ?a . FILTER(lang(?a) = "id" || lang(?a) = "en") }"""
 
 CODE_ROW = re.compile(r"\('(\d{2}(?:\.\d{2}){0,2})','((?:[^'\\]|\\.|'')*)'\)")
 KEC_ROW = re.compile(r"\('(\d{2}\.\d{2}\.\d{2})',\s*'((?:[^'\\]|\\.|'')*)',\s*(-?[\d.]+),\s*(-?[\d.]+),\s*'(\[[^']*\])'\)")
@@ -167,16 +171,73 @@ def write(name: str, fields: list[str], data: list[dict[str, object]]) -> None:
     print(f"{name}: {len(data)} rows")
 
 
+WEB_REF = HERE.parents[1] / "apps" / "web" / "public" / "ref"
+
+
+def apply_aliases(path: Path) -> None:
+    aliases: dict[str, list[str]] = json.loads(path.read_text(encoding="utf-8"))
+    with (HERE / "campuses.csv").open(encoding="utf-8", newline="") as f:
+        data: list[dict[str, object]] = list(csv.DictReader(f))
+    for r in data:
+        r["aka"] = "|".join(aliases.get(str(r["wikidata"]), []))
+    write("campuses.csv", ["id", "name", "district_code", "lat", "lng", "wikidata", "aka"], data)
+
+
+def write_web_json() -> None:
+    """The demo API in the browser reads the same reference data from apps/web/public/ref."""
+    WEB_REF.mkdir(parents=True, exist_ok=True)
+
+    def rows(name: str) -> list[dict[str, str]]:
+        with (HERE / name).open(encoding="utf-8", newline="") as f:
+            return list(csv.DictReader(f))
+
+    out = {
+        "majors": [{"id": int(r["id"]), "slug": r["slug"], "name": r["name"]} for r in rows("majors.csv")],
+        "tags": [{"id": int(r["id"]), "slug": r["slug"], "label": r["label"], "kind": r["kind"]} for r in rows("tags.csv")],
+        "districts": [
+            {
+                "code": r["code"],
+                "name": r["name"],
+                "city_name": r["city_name"],
+                "province_name": r["province_name"],
+                "lat": float(r["lat"]),
+                "lng": float(r["lng"]),
+            }
+            for r in rows("districts.csv")
+        ],
+        "campuses": [
+            {"id": int(r["id"]), "name": r["name"], "district_code": r["district_code"], "lat": float(r["lat"]), "lng": float(r["lng"])}
+            for r in rows("campuses.csv")
+        ],
+    }
+    aka = {r["id"]: r["aka"].split("|") for r in rows("campuses.csv") if r.get("aka")}
+    (WEB_REF / "campus-aliases.json").write_text(json.dumps(aka, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    for name, data in out.items():
+        (WEB_REF / f"{name}.json").write_text(json.dumps(data, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+        print(f"public/ref/{name}.json: {len(data)} rows")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
-    ap.add_argument("--wilayah", type=Path, required=True)
-    ap.add_argument("--kec", type=Path, required=True)
-    ap.add_argument("--campuses", type=Path, required=True)
+    ap.add_argument("--web-only", action="store_true", help="only rewrite apps/web/public/ref/*.json from the CSVs")
+    ap.add_argument("--wilayah", type=Path)
+    ap.add_argument("--kec", type=Path)
+    ap.add_argument("--campuses", type=Path)
+    ap.add_argument("--aliases", type=Path, help="JSON from ALIAS_QUERY; fills the aka column of campuses.csv")
     a = ap.parse_args()
+    if a.web_only or (a.aliases and not a.wilayah):
+        if a.aliases:
+            apply_aliases(a.aliases)
+        return write_web_json()
+    if not (a.wilayah and a.kec and a.campuses):
+        ap.error("--wilayah, --kec and --campuses are required unless --web-only")
     districts, shapes = build_districts(a.wilayah, a.kec)
     campuses = build_campuses(a.campuses, districts, shapes)
     write("districts.csv", ["code", "name", "city_name", "province_name", "lat", "lng"], districts)
     write("campuses.csv", ["id", "name", "district_code", "lat", "lng", "wikidata"], campuses)
+    if a.aliases:
+        apply_aliases(a.aliases)
+    write_web_json()
 
 
 if __name__ == "__main__":

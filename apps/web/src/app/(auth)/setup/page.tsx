@@ -227,6 +227,7 @@ function Setup() {
             <Select label="Semester" value={String(d.semester)} onChange={(e) => update({ semester: Number(e.target.value) })} options={Array.from({ length: 14 }, (_, i) => ({ value: String(i + 1), label: `Semester ${i + 1}` }))} />
             <CampusPicker
               campuses={ref.campuses.data ?? []}
+              districts={ref.districts.data ?? []}
               value={d.campus_id || null}
               onChange={(campus_id) => {
                 update({ campus_id });

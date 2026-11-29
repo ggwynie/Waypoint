@@ -40,9 +40,8 @@ describe("Radius page", () => {
     expect(patch).not.toHaveBeenCalled();
     expect(screen.queryByRole("alert")).not.toBeInTheDocument();
 
-    await userEvent.selectOptions(screen.getByLabelText("Province"), "DKI Jakarta");
-    await userEvent.selectOptions(screen.getByLabelText("City or regency"), "North Jakarta");
-    await userEvent.selectOptions(screen.getByLabelText("District (kecamatan)"), "pademangan");
-    expect(patch).toHaveBeenCalledExactlyOnceWith({ home_district_code: "pademangan", distance_origin: "home" });
+    await userEvent.type(screen.getByRole("combobox", { name: /Home district/ }), "pademangan");
+    await userEvent.click(await screen.findByRole("option", { name: /Pademangan/ }));
+    expect(patch).toHaveBeenCalledExactlyOnceWith({ home_district_code: "31.72.05", distance_origin: "home" });
   });
 });

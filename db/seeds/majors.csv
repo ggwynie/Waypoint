@@ -6,3 +6,59 @@ id,slug,name
 5,communication_studies,Communication Studies
 6,visual_communication_design,Visual Communication Design
 7,hospitality_and_tourism,Hospitality and Tourism
+8,information_technology,Information Technology
+9,software_engineering,Software Engineering
+10,data_science,Data Science
+11,computer_engineering,Computer Engineering
+12,electrical_engineering,Electrical Engineering
+13,mechanical_engineering,Mechanical Engineering
+14,civil_engineering,Civil Engineering
+15,industrial_engineering,Industrial Engineering
+16,chemical_engineering,Chemical Engineering
+17,environmental_engineering,Environmental Engineering
+18,architecture,Architecture
+19,urban_planning,Urban and Regional Planning
+20,mathematics,Mathematics
+21,statistics,Statistics
+22,physics,Physics
+23,chemistry,Chemistry
+24,biology,Biology
+25,biotechnology,Biotechnology
+26,medicine,Medicine
+27,dentistry,Dentistry
+28,pharmacy,Pharmacy
+29,nursing,Nursing
+30,public_health,Public Health
+31,nutrition,Nutrition
+32,psychology,Psychology
+33,law,Law
+34,economics,Economics
+35,business_administration,Business Administration
+36,digital_business,Digital Business
+37,entrepreneurship,Entrepreneurship
+38,finance_and_banking,Finance and Banking
+39,marketing,Marketing
+40,international_relations,International Relations
+41,political_science,Political Science
+42,public_administration,Public Administration
+43,sociology,Sociology
+44,english_literature,English Literature
+45,indonesian_literature,Indonesian Literature
+46,japanese_studies,Japanese Studies
+47,teacher_education,Teacher Education
+48,english_education,English Education
+49,primary_teacher_education,Primary Teacher Education
+50,interior_design,Interior Design
+51,product_design,Product Design
+52,fashion_design,Fashion Design
+53,film_and_television,Film and Television
+54,music,Music
+55,fine_arts,Fine Arts
+56,culinary_arts,Culinary Arts
+57,agriculture,Agriculture
+58,agribusiness,Agribusiness
+59,food_technology,Food Technology
+60,fisheries_and_marine,Fisheries and Marine Science
+61,forestry,Forestry
+62,logistics,Logistics and Supply Chain
+63,aviation,Aviation

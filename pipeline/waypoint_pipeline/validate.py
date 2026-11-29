@@ -15,23 +15,17 @@ from urllib.parse import urlparse
 from waypoint_core.enums import Category, OpportunityMode
 from waypoint_core.timeutil import end_of_day_wib
 
-TOPICS = frozenset(
-    {
-        "software",
-        "data",
-        "cyber_security",
-        "ai",
-        "ui_ux",
-        "research",
-        "marketing",
-        "finance",
-        "design",
-        "public_policy",
-        "accounting",
-        "entrepreneurship",
-    }
-)
-SKILLS = frozenset({"javascript", "python", "sql", "figma", "excel", "canva", "public_speaking", "networking", "copywriting"})
+TAGS_CSV = Path(__file__).resolve().parents[2] / "db" / "seeds" / "tags.csv"
+
+
+def _tags(kind: str) -> frozenset[str]:
+    with TAGS_CSV.open(encoding="utf-8", newline="") as f:
+        return frozenset(r["slug"] for r in csv.DictReader(f) if r["kind"] == kind)
+
+
+# One list for the prompt, the validator and the database seed.
+TOPICS = _tags("interest")
+SKILLS = _tags("skill")
 SYNONYMS = Path(__file__).resolve().parents[2] / "db" / "seeds" / "major_synonyms.csv"
 
 MONTHS = {
