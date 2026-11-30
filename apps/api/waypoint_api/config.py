@@ -25,6 +25,7 @@ class Settings:
     service_role_key: str
     web_origin: str
     reminder_hmac_key: str
+    demo_account_email: str = ""
 
     @property
     def issuer(self) -> str:
@@ -42,4 +43,5 @@ def settings() -> Settings:
         service_role_key=os.environ.get("SUPABASE_SERVICE_ROLE_KEY", ""),
         web_origin=os.environ.get("WEB_ORIGIN", "http://localhost:3100"),
         reminder_hmac_key=os.environ.get("REMINDER_LINK_HMAC_KEY", ""),
+        demo_account_email=os.environ.get("DEMO_ACCOUNT_EMAIL", ""),
     )

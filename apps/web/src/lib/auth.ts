@@ -1,7 +1,7 @@
 import { DEMO_EMAIL } from "./api/mock/fixtures";
 import { DEMO_STORE_KEY, getDemoSession, resetDemoStore, setDemoSession } from "./api/mock/server";
 import { supabaseBrowser } from "./supabase/client";
-import { hasSupabase } from "./supabase/env";
+import { SUPABASE_KEY, SUPABASE_URL, hasSupabase } from "./supabase/env";
 
 /* Auth. With the Supabase env set, sign up, log in, log out and password reset use Supabase Auth;
  * without it, a demo session in localStorage. While NEXT_PUBLIC_API_URL is empty, app data comes from
@@ -30,7 +30,12 @@ export function authMessage(err: SupaError, mode: "login" | "signup"): Extract<A
     return { ok: false, field: "form", message: "Confirm your email first. Check your inbox.", canResend: true };
   if (code === "invalid_credentials" || msg.includes("invalid login"))
     return { ok: false, field: "password", message: "Email or password is wrong." };
-  if (code === "over_email_send_rate_limit" || code === "over_request_rate_limit" || err?.status === 429)
+  if (code === "over_email_send_rate_limit") {
+    const wait = msg.match(/after (\d+) seconds?/)?.[1];
+    // Without a wait, the project's hourly email cap is spent (Supabase's built-in mailer allows only a few).
+    return { ok: false, field: "form", message: wait ? `Wait ${wait} seconds, then try again.` : "We can't send another email right now. Try again later." };
+  }
+  if (code === "over_request_rate_limit" || err?.status === 429)
     return { ok: false, field: "form", message: "Too many tries. Wait a minute and try again." };
   if (!err?.status || err.status >= 500 || msg.includes("fetch")) return NETWORK as Extract<AuthResult, { ok: false }>;
   return { ok: false, field: "form", message: mode === "signup" ? "Couldn't create the account. Try again." : "Couldn't log you in. Try again." };
@@ -175,6 +180,65 @@ export async function signOut() {
   setDemoSession(null);
 }
 
+const DEMO_UNAVAILABLE: AuthResult = { ok: false, field: "form", message: "The demo account isn't available right now. Create your own account instead." };
+
+/** Whether "Try the demo account" can work: the built-in demo login, or a demo account set up on the server. */
+export async function demoAvailable(): Promise<boolean> {
+  if (!hasSupabase) return true;
+  try {
+    const r = await fetch("/auth/demo");
+    return r.ok && ((await r.json()) as { available?: boolean }).available === true;
+  } catch {
+    return false;
+  }
+}
+
+/** Logs in to the shared demo account. With Supabase, the server signs in so the password never reaches the browser. */
+export async function logInDemo(): Promise<AuthResult> {
+  if (!hasSupabase) return logIn(DEMO_EMAIL, "demo");
+  try {
+    const r = await fetch("/auth/demo", { method: "POST" });
+    if (!r.ok) return DEMO_UNAVAILABLE;
+    const { data } = await supabaseBrowser().auth.getUser();
+    if (!data.user?.email) return DEMO_UNAVAILABLE;
+    const prev = getDemoSession();
+    // It opens on the example profile and data, so it skips setup.
+    if (!prev || prev.email.toLowerCase() !== data.user.email.toLowerCase()) resetDemoStore(true);
+    setDemoSession({ email: data.user.email, name: "Demo student", shared: true });
+    return { ok: true, needsSetup: await needsSetup() };
+  } catch {
+    return NETWORK;
+  }
+}
+
+export type OAuthProvider = "google" | "facebook";
+
+/** Providers switched on in the Supabase project, read from its public auth settings. */
+export async function enabledProviders(): Promise<OAuthProvider[]> {
+  if (!hasSupabase) return [];
+  try {
+    const r = await fetch(`${SUPABASE_URL}/auth/v1/settings`, { headers: { apikey: SUPABASE_KEY } });
+    if (!r.ok) return [];
+    const ext = ((await r.json()) as { external?: Record<string, boolean> }).external ?? {};
+    return (["google", "facebook"] as const).filter((p) => ext[p] === true);
+  } catch {
+    return [];
+  }
+}
+
+/** Leaves for the provider's consent screen; on success it returns through /auth/callback to /home, which sends new accounts on to setup. */
+export async function signInWithProvider(provider: OAuthProvider): Promise<Extract<AuthResult, { ok: false }> | null> {
+  try {
+    const { error } = await supabaseBrowser().auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: `${window.location.origin}/auth/callback?next=/home` },
+    });
+    return error ? { ok: false, field: "form", message: "Couldn't open that sign-in. Try again or use your email." } : null;
+  } catch {
+    return NETWORK as Extract<AuthResult, { ok: false }>;
+  }
+}
+
 /** Brings the local session in line with Supabase (after the email link, or a sign-out elsewhere). */
 export async function syncSession() {
   if (!hasSupabase) return getDemoSession();
@@ -187,12 +251,17 @@ export async function syncSession() {
     }
     const s = getDemoSession();
     if (!s || s.email.toLowerCase() !== user.email.toLowerCase())
-      mirror(user.email, (user.user_metadata?.display_name as string | undefined) ?? user.email.split("@")[0]);
+      mirror(user.email, ((user.user_metadata?.display_name ?? user.user_metadata?.full_name) as string | undefined) ?? user.email.split("@")[0]);
     return getDemoSession();
   } catch {
     // Offline: keep whatever session this device has.
     return getDemoSession();
   }
+}
+
+/** True while the shared demo account is signed in. */
+export function isSharedDemoSession() {
+  return getDemoSession()?.shared === true;
 }
 
 export function currentSession() {

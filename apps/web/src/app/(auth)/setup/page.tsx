@@ -162,7 +162,7 @@ function Setup() {
         home_district_code: d.home_district_code || null,
         radius_km: d.radius_km,
         fallback_mode: d.fallback_mode,
-        // The theme on screen now (system or picked) becomes profiles.theme.
+        // The theme on screen now (light unless picked) becomes profiles.theme.
         theme,
       };
       const profile = await api.putMe({ ...body, consent_version: CONSENT_VERSION, display_name: currentSession()?.name });
@@ -204,6 +204,7 @@ function Setup() {
 
   return (
     <AuthShell
+      live
       preview={{
         title: step === 4 ? "Your radius, live" : "Your map so far",
         sub: step === 4 ? "Move the slider or switch to home and the city recolours." : "Your feed is ranked the moment you finish setup.",

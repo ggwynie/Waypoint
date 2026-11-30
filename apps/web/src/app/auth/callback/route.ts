@@ -4,9 +4,9 @@ import { supabaseServer } from "@/lib/supabase/server";
 import { hasSupabase } from "@/lib/supabase/env";
 
 // Only these pages may follow a link; anything else in ?next= is ignored (no open redirect).
-const NEXT_ALLOWED = new Set(["/reset-password"]);
+const NEXT_ALLOWED = new Set(["/reset-password", "/home"]);
 
-/** Target of the confirmation and password-reset emails: confirmed → setup step 1, reset → new password; expired → log in with a message. */
+/** Target of the confirmation and password-reset emails and of provider sign-in: confirmed → setup step 1, reset → new password, provider → home (which sends a new account to setup); expired → log in with a message. */
 export async function GET(request: NextRequest) {
   const url = new URL(request.url);
   const fail = NextResponse.redirect(new URL("/login?error=link_expired", url.origin));

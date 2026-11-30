@@ -2,7 +2,8 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { BookmarkIcon, CalendarIcon, CompassIcon, ListIcon, PinIcon, PulseIcon, ShieldIcon } from "@/components/ui/icons";
+import { LogoMark } from "@/components/ui/logo";
+import { BookmarkIcon, CalendarIcon, ListIcon, PinIcon, PulseIcon, ShieldIcon } from "@/components/ui/icons";
 
 const ITEMS = [
   { href: "/home", label: "Home", title: "Dashboard", Icon: PulseIcon },
@@ -43,12 +44,8 @@ export function NavRail({ initials, isAdmin }: { initials: string; isAdmin: bool
       aria-label="Main"
       className="glass box-border flex shrink-0 flex-row items-center gap-1 rounded-[20px] p-1.5 max-[760px]:w-full min-[761px]:sticky min-[761px]:top-6 min-[761px]:h-[calc(100vh-48px)] min-[761px]:overflow-y-auto min-[761px]:w-[72px] min-[761px]:flex-col min-[761px]:self-start min-[761px]:gap-2 min-[761px]:px-0 min-[761px]:py-4"
     >
-      <span
-        aria-hidden="true"
-        className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-field text-[var(--on-grad)] min-[761px]:flex"
-        style={{ background: "var(--grad-logo)" }}
-      >
-        <CompassIcon size={22} />
+      <span aria-hidden="true" className="hidden h-10 w-10 shrink-0 items-center justify-center min-[761px]:flex">
+        <LogoMark size={28} />
       </span>
       <span aria-hidden="true" className="hidden h-px w-8 bg-line2 min-[761px]:mt-1 min-[761px]:mb-1 min-[761px]:block" />
 

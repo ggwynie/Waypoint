@@ -6,16 +6,14 @@ import { useEffect, useState, type FormEvent } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Field, PasswordField } from "@/components/ui/form";
+import { LockIcon, MailIcon } from "@/components/ui/icons";
 import { requestPasswordReset, updatePassword } from "@/lib/auth";
+import { AUTH_LINK, AuthAlert, AuthHeading, AuthSwitch } from "./auth-parts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function FormAlert({ message }: { message?: string }) {
-  return message ? (
-    <div role="alert" className="text-[13px] text-warn">
-      {message}
-    </div>
-  ) : null;
+  return message ? <AuthAlert>{message}</AuthAlert> : null;
 }
 
 /** Forgot password (R1.1). The answer is the same whether or not the account exists. */
@@ -44,16 +42,20 @@ export function ForgotPasswordForm() {
 
   if (sentTo)
     return (
-      <div role="status" className="flex max-w-[440px] flex-col gap-4">
-        <h1 className="m-0 font-heading text-4xl tracking-[-1px]">Check your inbox</h1>
-        <p className="m-0 text-[15px] leading-normal text-muted2">
-          If an account uses <span className="font-semibold text-ink">{sentTo}</span>, we sent it a link to set a new password. Open it on this device. The link works once.
-        </p>
-        <div className="flex flex-wrap gap-2.5">
-          <Button variant="ghost" onClick={() => submit()} loading={busy}>
+      <div role="status" className="flex flex-col gap-5">
+        <AuthHeading
+          title="Check your inbox"
+          sub={
+            <>
+              If an account uses <span className="font-semibold text-ink">{sentTo}</span>, we sent it a link to set a new password. Open it on this device. The link works once.
+            </>
+          }
+        />
+        <div className="flex flex-wrap items-center gap-3">
+          <Button variant="ghost" size="lg" onClick={() => submit()} loading={busy}>
             Send a new link
           </Button>
-          <Link href="/login" className="flex items-center px-2 text-sm font-semibold underline">
+          <Link href="/login" className={`${AUTH_LINK} px-2 text-sm`}>
             Back to log in
           </Link>
         </div>
@@ -62,13 +64,11 @@ export function ForgotPasswordForm() {
     );
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-[440px] flex-col gap-4">
-      <div>
-        <h1 className="m-0 font-heading text-4xl tracking-[-1px]">Reset your password</h1>
-        <div className="mt-1.5 text-[15px] text-muted2">Enter the email you signed up with. We&apos;ll send a link to set a new password.</div>
-      </div>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <AuthHeading title="Reset your password" sub="Enter the email you signed up with. We'll send a link to set a new password." />
       <Field
         label="Email"
+        icon={<MailIcon size={18} />}
         type="email"
         autoComplete="email"
         value={email}
@@ -79,15 +79,15 @@ export function ForgotPasswordForm() {
         error={submitted && bad ? (email ? "Check the email format, for example name@example.com." : "Enter your email.") : undefined}
       />
       <FormAlert message={problem} />
-      <Button type="submit" variant="primary" className="!h-[50px] !text-base" loading={busy}>
+      <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" loading={busy}>
         Send reset link
       </Button>
-      <div className="text-sm text-muted2">
+      <AuthSwitch>
         Remembered it?{" "}
-        <Link href="/login" className="font-semibold underline">
+        <Link href="/login" className={AUTH_LINK}>
           Log in
         </Link>
-      </div>
+      </AuthSwitch>
     </form>
   );
 }
@@ -117,13 +117,11 @@ export function ResetPasswordForm() {
   }
 
   return (
-    <form onSubmit={submit} noValidate className="flex max-w-[440px] flex-col gap-4">
-      <div>
-        <h1 className="m-0 font-heading text-4xl tracking-[-1px]">Set a new password</h1>
-        <div className="mt-1.5 text-[15px] text-muted2">You&apos;ll stay logged in on this device.</div>
-      </div>
+    <form onSubmit={submit} noValidate className="flex flex-col gap-4">
+      <AuthHeading title="Set a new password" sub="You'll stay logged in on this device." />
       <PasswordField
         label="New password"
+        icon={<LockIcon size={18} />}
         autoComplete="new-password"
         value={pass}
         onChange={(e) => {
@@ -133,16 +131,16 @@ export function ResetPasswordForm() {
         error={submitted && short ? "Use at least 8 characters." : server?.field === "password" ? server.message : undefined}
         hint="At least 8 characters."
       />
-      <PasswordField label="Type it again" autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} error={submitted && !short && mismatch ? "The two passwords don't match." : undefined} />
+      <PasswordField label="Type it again" icon={<LockIcon size={18} />} autoComplete="new-password" value={again} onChange={(e) => setAgain(e.target.value)} error={submitted && !short && mismatch ? "The two passwords don't match." : undefined} />
       {server?.field === "form" && (
-        <div role="alert" className="flex flex-wrap items-center gap-2 text-[13px] text-warn">
-          {server.message}
-          <Link href="/forgot-password" className="font-semibold underline">
+        <AuthAlert>
+          <span>{server.message}</span>
+          <Link href="/forgot-password" className={`${AUTH_LINK} text-warn`}>
             Get a new link
           </Link>
-        </div>
+        </AuthAlert>
       )}
-      <Button type="submit" variant="primary" className="!h-[50px] !text-base" loading={busy}>
+      <Button type="submit" variant="primary" size="lg" className="mt-2 w-full" loading={busy}>
         Save new password
       </Button>
     </form>

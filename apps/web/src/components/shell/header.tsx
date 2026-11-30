@@ -67,7 +67,7 @@ export function Header({ onHowFit, hasUnread }: { onHowFit: () => void; hasUnrea
           onChange={(e) => setQ(e.target.value)}
           placeholder="Search internships, seminars, calls for papers, competitions"
           autoFocus={searchOpen}
-          className="h-11 min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-[15px] text-ink outline-none max-[760px]:h-10"
+          className="h-11 min-w-0 flex-1 border-0 bg-transparent font-[inherit] text-base sm:text-[15px] text-ink outline-none max-[760px]:h-10"
         />
       </label>
       <button

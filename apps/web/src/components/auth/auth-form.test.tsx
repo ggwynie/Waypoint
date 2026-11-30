@@ -56,6 +56,12 @@ describe("AuthForm", () => {
     expect(push).not.toHaveBeenCalled();
   });
 
+  it("opens the demo account on its example data", async () => {
+    renderForm("login");
+    await userEvent.click(await screen.findByRole("button", { name: "Try the demo account" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
+  });
+
   it("sends a new account to setup", async () => {
     renderForm("signup");
     await userEvent.type(screen.getByLabelText("Full name"), "Ana");
