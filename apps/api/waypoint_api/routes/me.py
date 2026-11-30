@@ -168,7 +168,7 @@ def put_me(body: MePut, user: AuthedUser, db: Db) -> Me:
         "looking_for": ["internship", "seminar", "call_for_papers", "competition"],
         "email_reminders": True,
         "in_app_reminders": True,
-        "theme": "dark",
+        "theme": "light",
     }
     for k, d in defaults.items():
         if v.get(k) is None:
@@ -237,6 +237,9 @@ def delete_me(body: DeleteMe, user: AuthedUser, db: Db) -> Response:
     email = email_of(db, user.id, user.email)
     if not email or body.confirm_email.casefold() != email.casefold():
         raise field_error("confirm_email", "Type the email you sign in with to confirm.")
+    demo = settings().demo_account_email
+    if demo and email.casefold() == demo.casefold():
+        raise ApiError(403, "forbidden", "The shared demo account can't be deleted.")
     # Cascades remove profile_tags, saved_items, reminders, feedback_events, hidden_items, impressions,
     # relevance_ratings and admins; submissions.submitted_by becomes null (§ 7.6).
     db.execute("delete from app.profiles where id = %s", (user.id,))

@@ -10,7 +10,7 @@ import { ToggleChip } from "@/components/ui/chips";
 import { Select } from "@/components/ui/form";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { api, ApiError, CATEGORIES, type Category } from "@/lib/api";
-import { signOut } from "@/lib/auth";
+import { isSharedDemoSession, signOut } from "@/lib/auth";
 import { CAT } from "@/lib/categories";
 import { formatDay, initialsOf } from "@/lib/format";
 import { useProfileView } from "@/lib/hooks/profile";
@@ -119,50 +119,56 @@ export default function ProfilePage() {
 
         <div className="flex flex-col gap-2.5 rounded-[16px] border p-4" style={{ borderColor: "var(--danger-solid)" }}>
           <h2 className="m-0 text-[15px] font-bold text-warn">Delete account</h2>
-          <p className="m-0 text-[13px] leading-[1.55] text-muted">Removes your profile, saved items, reminders and feedback right away. This can&apos;t be undone.</p>
-          {deleteOpen ? (
-            <>
-              <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink2">
-                Type {me.email} to confirm
-                <input
-                  value={confirm}
-                  onChange={(e) => setConfirm(e.target.value)}
-                  autoComplete="off"
-                  aria-invalid={!!deleteError}
-                  className="box-border h-[42px] rounded-field border border-line bg-inset2 px-3 font-[inherit] text-sm text-ink"
-                />
-              </label>
-              {deleteError && (
-                <div role="alert" className="text-[13px] text-warn">
-                  {deleteError}
-                </div>
-              )}
-              <div className="flex flex-wrap gap-2.5">
-                <Button
-                  onClick={doDelete}
-                  disabled={!deleteReady}
-                  loading={deleting}
-                  className="!border-0 font-bold !text-[var(--on-danger)] disabled:!opacity-100"
-                  style={{ background: deleteReady ? "var(--danger-solid)" : "var(--swOff)" }}
-                >
-                  Delete my account
-                </Button>
-                <Button
-                  variant="quiet"
-                  onClick={() => {
-                    setDeleteOpen(false);
-                    setConfirm("");
-                    setDeleteError(undefined);
-                  }}
-                >
-                  Cancel
-                </Button>
-              </div>
-            </>
+          {isSharedDemoSession() ? (
+            <p className="m-0 text-[13px] leading-[1.55] text-muted">This is the shared demo account, so it can&apos;t be deleted. Create your own account to keep your data to yourself.</p>
           ) : (
-            <Button className="self-start !text-warn" style={{ borderColor: "var(--danger-solid)" }} onClick={() => setDeleteOpen(true)}>
-              Delete account…
-            </Button>
+            <>
+              <p className="m-0 text-[13px] leading-[1.55] text-muted">Removes your profile, saved items, reminders and feedback right away. This can&apos;t be undone.</p>
+              {deleteOpen ? (
+                <>
+                  <label className="flex flex-col gap-1.5 text-[13px] font-semibold text-ink2">
+                    Type {me.email} to confirm
+                    <input
+                      value={confirm}
+                      onChange={(e) => setConfirm(e.target.value)}
+                      autoComplete="off"
+                      aria-invalid={!!deleteError}
+                      className="box-border h-[42px] rounded-field border border-line bg-inset2 px-3 font-[inherit] text-sm text-ink"
+                    />
+                  </label>
+                  {deleteError && (
+                    <div role="alert" className="text-[13px] text-warn">
+                      {deleteError}
+                    </div>
+                  )}
+                  <div className="flex flex-wrap gap-2.5">
+                    <Button
+                      onClick={doDelete}
+                      disabled={!deleteReady}
+                      loading={deleting}
+                      className="!border-0 font-bold !text-[var(--on-danger)] disabled:!opacity-100"
+                      style={{ background: deleteReady ? "var(--danger-solid)" : "var(--swOff)" }}
+                    >
+                      Delete my account
+                    </Button>
+                    <Button
+                      variant="quiet"
+                      onClick={() => {
+                        setDeleteOpen(false);
+                        setConfirm("");
+                        setDeleteError(undefined);
+                      }}
+                    >
+                      Cancel
+                    </Button>
+                  </div>
+                </>
+              ) : (
+                <Button className="self-start !text-warn" style={{ borderColor: "var(--danger-solid)" }} onClick={() => setDeleteOpen(true)}>
+                  Delete account…
+                </Button>
+              )}
+            </>
           )}
         </div>
       </GlassPanel>

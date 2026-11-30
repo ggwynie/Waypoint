@@ -101,7 +101,17 @@ select option { background: var(--page); color: var(--ink); }
 .mc-pin[aria-pressed="true"] .mc-pin-head { transform: scale(1.12); }
 @keyframes mcCard { from { opacity: 0; transform: translateY(6px) scale(0.98); } to { opacity: 1; transform: none; } }
 .mc-card-in { animation: mcCard var(--t-base) var(--ease-out); }
+/* Auth mascot */
+.wp-eye { transform-box: fill-box; transform-origin: center; transition: transform 150ms var(--ease-out); animation: wpBlink 5.5s infinite; }
+.wp-pupil { transform: translate(calc(var(--gx, 0) * 1px), calc(var(--gy, 0) * 1px)); transition: transform 180ms var(--ease-out); }
+.wp-brow { fill: none; stroke: var(--art-ink); stroke-width: 9; stroke-linecap: round; transform-box: fill-box; transform-origin: center; transition: transform 200ms var(--ease-out); }
+@keyframes wpBlink { 0%, 93%, 100% { transform: scaleY(1); } 95% { transform: scaleY(0.08); } }
+@keyframes wpPop { from { opacity: 0; transform: translateY(60px); } to { opacity: 1; transform: none; } }
+@keyframes wpBob { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+.wp-pop { animation: wpPop 650ms cubic-bezier(.34,1.4,.64,1) both; }
+.wp-bob { animation: wpBob 4.5s ease-in-out 700ms infinite; }
 @media (prefers-reduced-motion: reduce) {
   .mc-pin:hover .mc-pin-head, .mc-pin[aria-pressed="true"] .mc-pin-head { transform: none; }
-  .mc-card-in, .wp-pulse, .wp-skeleton { animation: none; }
+  .mc-card-in, .wp-pulse, .wp-skeleton, .wp-eye, .wp-pop, .wp-bob { animation: none; }
+  .wp-pupil, .wp-brow { transition: none; }
 }

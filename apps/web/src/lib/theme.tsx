@@ -4,38 +4,15 @@ import { createContext, useCallback, useContext, useEffect, useState, type React
 import type { Theme } from "./api/types";
 
 const KEY = "wp-theme";
-const ThemeCtx = createContext<{ theme: Theme; setTheme: (t: Theme) => void }>({ theme: "dark", setTheme: () => {} });
+const ThemeCtx = createContext<{ theme: Theme; setTheme: (t: Theme) => void }>({ theme: "light", setTheme: () => {} });
 
-const LIGHT_QUERY = "(prefers-color-scheme: light)";
-
-/** Inline script for <head>, run before first paint:
- *  a stored choice wins; otherwise follow the system; dark when neither is known. */
-export const themeBootScript = `(function(){var d=document.documentElement,t=null;try{t=localStorage.getItem("${KEY}")}catch(e){}if(t!=="light"&&t!=="dark"){try{t=window.matchMedia&&window.matchMedia("${LIGHT_QUERY}").matches?"light":"dark"}catch(e){t="dark"}}d.dataset.theme=t})();`;
-
-function storedTheme(): Theme | null {
-  try {
-    const t = localStorage.getItem(KEY);
-    return t === "light" || t === "dark" ? t : null;
-  } catch {
-    return null;
-  }
-}
+/** Inline script for <head>, run before first paint: a stored choice wins, otherwise light. */
+export const themeBootScript = `(function(){var t=null;try{t=localStorage.getItem("${KEY}")}catch(e){}document.documentElement.dataset.theme=t==="dark"?"dark":"light"})();`;
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
-  const [theme, setState] = useState<Theme>("dark");
+  const [theme, setState] = useState<Theme>("light");
   useEffect(() => {
-    setState(document.documentElement.dataset.theme === "light" ? "light" : "dark");
-    // Until the person picks a theme, keep following the system when it changes.
-    const mq = window.matchMedia?.(LIGHT_QUERY);
-    if (!mq) return;
-    const onChange = (e: MediaQueryListEvent) => {
-      if (storedTheme()) return;
-      const t: Theme = e.matches ? "light" : "dark";
-      document.documentElement.dataset.theme = t;
-      setState(t);
-    };
-    mq.addEventListener("change", onChange);
-    return () => mq.removeEventListener("change", onChange);
+    setState(document.documentElement.dataset.theme === "dark" ? "dark" : "light");
   }, []);
   const setTheme = useCallback((t: Theme) => {
     setState(t);

@@ -1,9 +1,11 @@
 "use client";
 
+import { EyeIcon, EyeOffIcon } from "./icons";
 import { useId, useState, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes, type TextareaHTMLAttributes } from "react";
 
+// 16 px on phones: iOS Safari zooms the page into any field set smaller than that.
 const FIELD =
-  "box-border h-[46px] w-full rounded-field border bg-inset2 px-3.5 font-[inherit] text-[15px] text-ink";
+  "box-border h-[46px] w-full rounded-field border bg-inset2 px-3.5 font-[inherit] text-base text-ink sm:text-[15px]";
 const LABEL = "flex min-w-0 flex-col gap-1.5 text-sm font-semibold text-ink2";
 
 function FieldError({ id, message }: { id: string; message?: string }) {
@@ -15,27 +17,32 @@ function FieldError({ id, message }: { id: string; message?: string }) {
   );
 }
 
-type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; description?: string };
+type FieldProps = InputHTMLAttributes<HTMLInputElement> & { label: string; error?: string; hint?: string; description?: string; icon?: ReactNode };
+
+const LEAD = "pointer-events-none absolute top-1/2 left-3.5 flex -translate-y-1/2 text-muted";
 
 function Description({ text }: { text?: string }) {
   return text ? <span className="text-xs font-normal text-muted">{text}</span> : null;
 }
 
 /** Visible label, optional description under it, error below with role="alert". */
-export function Field({ label, error, hint, description, className = "", ...rest }: FieldProps) {
+export function Field({ label, error, hint, description, icon, className = "", ...rest }: FieldProps) {
   const id = useId();
   return (
     <>
       <label className={LABEL}>
         {label}
         <Description text={description} />
-        <input
-          {...rest}
-          aria-invalid={!!error}
-          aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
-          className={`${FIELD} ${className}`}
-          style={{ borderColor: error ? "var(--danger-solid)" : "var(--line)" }}
-        />
+        <span className="relative block">
+          {icon && <span className={LEAD}>{icon}</span>}
+          <input
+            {...rest}
+            aria-invalid={!!error}
+            aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
+            className={`${FIELD} ${icon ? "pl-11" : ""} ${className}`}
+            style={{ borderColor: error ? "var(--danger-solid)" : "var(--line)" }}
+          />
+        </span>
       </label>
       <FieldError id={`${id}-e`} message={error} />
       {!error && hint && (
@@ -52,12 +59,12 @@ export function TextArea({ label, description, ...rest }: TextareaHTMLAttributes
     <label className={LABEL}>
       {label}
       <Description text={description} />
-      <textarea {...rest} className="box-border min-h-[76px] w-full resize-y rounded-field border border-line bg-inset2 px-3.5 py-2.5 font-[inherit] text-[15px] text-ink" />
+      <textarea {...rest} className="box-border min-h-[76px] w-full resize-y rounded-field border border-line bg-inset2 px-3.5 py-2.5 font-[inherit] text-base text-ink sm:text-[15px]" />
     </label>
   );
 }
 
-export function PasswordField({ label, error, hint, ...rest }: FieldProps) {
+export function PasswordField({ label, error, hint, icon, ...rest }: FieldProps) {
   const [show, setShow] = useState(false);
   const id = useId();
   return (
@@ -65,21 +72,24 @@ export function PasswordField({ label, error, hint, ...rest }: FieldProps) {
       <label className={LABEL}>
         {label}
         <span className="relative block">
+          {icon && <span className={LEAD}>{icon}</span>}
           <input
             {...rest}
             type={show ? "text" : "password"}
             aria-invalid={!!error}
             aria-describedby={error ? `${id}-e` : hint ? `${id}-h` : undefined}
-            className={`${FIELD} pr-[84px]`}
+            className={`${FIELD} pr-14 ${icon ? "pl-11" : ""}`}
             style={{ borderColor: error ? "var(--danger-solid)" : "var(--line)" }}
           />
+          {/* Full field height (46 px) so it is an easy thumb target; the inset keeps the border visible. */}
           <button
             type="button"
             onClick={() => setShow((s) => !s)}
             aria-label={show ? "Hide password" : "Show password"}
-            className="absolute top-1.5 right-1.5 h-[34px] cursor-pointer rounded-sm border border-line bg-inset2 px-3 font-[inherit] text-[13px] text-ink2"
+            title={show ? "Hide password" : "Show password"}
+            className="absolute inset-y-px right-px flex w-12 cursor-pointer items-center justify-center rounded-r-field border-0 bg-transparent text-muted transition-colors duration-150 hover:bg-chip hover:text-ink"
           >
-            {show ? "Hide" : "Show"}
+            {show ? <EyeOffIcon size={20} /> : <EyeIcon size={20} />}
           </button>
         </span>
       </label>

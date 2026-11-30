@@ -13,8 +13,10 @@ describe("authMessage", () => {
     expect(authMessage({ code: "invalid_credentials", status: 400 }, "login")).toMatchObject({ field: "password", message: "Email or password is wrong." });
     expect(authMessage({ code: "email_not_confirmed", status: 400 }, "login")).toMatchObject({ field: "form", canResend: true });
   });
-  it("rate limit", () => {
-    expect(authMessage({ code: "over_email_send_rate_limit", status: 429 }, "signup").message).toMatch(/Too many tries/);
+  it("rate limits", () => {
+    expect(authMessage({ code: "over_email_send_rate_limit", status: 429, message: "email rate limit exceeded" }, "signup").message).toBe("We can't send another email right now. Try again later.");
+    expect(authMessage({ code: "over_email_send_rate_limit", status: 429, message: "For security purposes, you can only request this after 42 seconds." }, "signup").message).toBe("Wait 42 seconds, then try again.");
+    expect(authMessage({ code: "over_request_rate_limit", status: 429 }, "login").message).toMatch(/Too many tries/);
   });
   it("network and server errors", () => {
     expect(authMessage({ message: "Failed to fetch" }, "login").message).toBe("Couldn't reach the server. Try again.");

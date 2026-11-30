@@ -64,7 +64,8 @@ type Store = {
   submissions: DemoSubmission[];
   sourcesOff: number[];
 };
-export type DemoSession = { email: string; name: string };
+/** `shared` marks the try-it demo account, which nobody may delete. */
+export type DemoSession = { email: string; name: string; shared?: boolean };
 
 /** Start of today in Asia/Jakarta (UTC+7, no DST), as a UTC timestamp. */
 export function todayWib(now = Date.now()): number {
@@ -88,7 +89,7 @@ function seed(): Store {
       looking_for: ["internship", "seminar", "call_for_papers", "competition"],
       email_reminders: true,
       in_app_reminders: true,
-      theme: "dark",
+      theme: "light",
       consent_version: "2026-11-v1",
       tags: ["software", "data", "cyber_security", "javascript", "sql", "figma"],
     },

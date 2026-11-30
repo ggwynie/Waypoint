@@ -14,9 +14,7 @@
   /* brand gradients (same in both themes) */
   --grad-primary: linear-gradient(90deg, #22d3ee 0%, #6366f1 55%, #ec4899 100%);
   --grad-primary-shadow: 0 12px 30px -12px rgba(99,102,241,.8);
-  --grad-logo: linear-gradient(135deg, #22d3ee, #6366f1 60%, #a855f7);
   --grad-avatar: linear-gradient(135deg, #f59e0b, #ec4899);
-  --grad-text: linear-gradient(90deg, #5eead4 0%, #60a5fa 35%, #c084fc 70%, #f472b6 100%);
   --grad-tide: linear-gradient(90deg, #ff8a65 0%, #4fd1e8 40%, #f5b84b 70%, #a78bfa 100%);
   /* status */
   --ok-solid: #5fe3a1; --danger-solid: #ff8a65; --gold: #f5b84b;
@@ -38,7 +36,6 @@
   --gold-line: rgba(245,184,75,.55);
   --gold-tint: rgba(245,184,75,.16);
   --gold-glow: 0 0 0 1px rgba(245,184,75,.15), 0 18px 40px -18px rgba(245,184,75,.45);
-  --logo-shadow: 0 10px 26px -10px rgba(99,102,241,.9);
   --on-grad: #ffffff;
   --on-danger: #04121f;
   --vio-line: rgba(196,181,253,.45);
@@ -136,6 +133,9 @@
   --city-fade: #16223a; --city-window: #f6cf86; --city-window-2: #9fdcf2; --city-glass: #000000; --city-lamp: #ffd58a;
   --city-venue-wall: #4a6696; --city-venue-grey: #4b5872; --city-campus: #cbd5e1; --city-campus-tower: #e2e8f0; --city-flag: #e2445c; --city-pole: #d0d6de;
   --city-home-wall: #dce7f5; --city-sky-light: #b8c3dc; --city-ground-light: #0b1424; --city-sun: #d2dbf5;
+  /* auth panel and its mascot */
+  --auth-ground: radial-gradient(700px 520px at 8% 0%, rgba(34,211,238,.13), transparent 70%), radial-gradient(760px 560px at 92% 8%, rgba(59,130,246,.18), transparent 70%), radial-gradient(900px 620px at 50% 108%, rgba(56,120,220,.14), transparent 72%), #050b18;
+  --art-panel: linear-gradient(160deg, #15305a 0%, #112848 55%, #0e2d40 100%); --art-cloud: rgba(255,255,255,.06); --art-cloud-2: rgba(255,255,255,.04); --art-blob: #6f95ee; --art-eye: #ffffff; --art-ink: #0b1633; --art-mark: #9fbaf7;
 }
 
 [data-theme="light"] {
@@ -146,10 +146,10 @@
   --muted2: #3d4f66;
   --faint: #5f7187;
   --ph: #8193a8;
-  --link: #0e7490;
-  --btn-bg: #0e7490; --btn-bg-hover: #155e75; --btn-ink: #ffffff;
-  --linkh: #155e75;
-  --soft: #0e7490;
+  --link: #2d5bd3;
+  --btn-bg: #15275f; --btn-bg-hover: #213a85; --btn-ink: #ffffff;
+  --linkh: #1d43a6;
+  --soft: #2d5bd3;
   --line: rgba(30,50,90,.16);
   --line2: rgba(30,50,90,.10);
   --chip: rgba(30,50,90,.06);
@@ -168,8 +168,8 @@
   --track: #dfe6f0;
   --hole: #ffffff;
   --hole2: #ffffff;
-  --page: #f3f6fc;
-  --navOn: rgba(14,116,144,.12);
+  --page: #eef3fd;
+  --navOn: rgba(45,91,211,.12);
   --overlay: rgba(15,27,45,.35);
   --modalA: rgba(255,255,255,.94);
   --modalB: rgba(246,241,255,.94);
@@ -179,7 +179,7 @@
   --ok: #15803d;
   --infoBg: #e0f2fe;
   --swOff: #c7d2e0;
-  --selBg: rgba(14,116,144,.10);
+  --selBg: rgba(45,91,211,.10);
   --catI: #dff6fb;
   --catS: #ede8ff;
   --catP: #fde7f3;
@@ -230,6 +230,9 @@
   --city-fade: #c2c9d3; --city-window: #9cc4dd; --city-window-2: #9cc4dd; --city-glass: #ffffff; --city-lamp: #ffd58a;
   --city-venue-wall: #ffffff; --city-venue-grey: #b7bec9; --city-campus: #2a2e37; --city-campus-tower: #3b4150; --city-flag: #e2445c; --city-pole: #d0d6de;
   --city-home-wall: #ffffff; --city-sky-light: #ffffff; --city-ground-light: #b9c9a8; --city-sun: #fff4e0;
+  /* auth panel and its mascot */
+  --auth-ground: radial-gradient(700px 520px at 8% 0%, rgba(34,211,238,.18), transparent 70%), radial-gradient(760px 560px at 92% 8%, rgba(96,165,250,.24), transparent 70%), radial-gradient(900px 620px at 50% 108%, rgba(125,170,255,.22), transparent 72%), #eef3fd;
+  --art-panel: linear-gradient(160deg, #e6eeff 0%, #d7e6fd 55%, #d3f0fb 100%); --art-cloud: rgba(255,255,255,.6); --art-cloud-2: rgba(255,255,255,.4); --art-blob: #8fb1f7; --art-eye: #ffffff; --art-ink: #12204f; --art-mark: #5b84ec;
 }
 
 /* glass recipes */
@@ -237,7 +240,6 @@
 .glass-map { background: linear-gradient(160deg, var(--mapA) 0%, var(--mapB) 50%, var(--mapC) 100%); border: 1px solid var(--line2); box-shadow: var(--hilite), 0 24px 60px -28px var(--shadow); }
 .glass-float { background: var(--float); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); border: 1px solid var(--line); }
 .inset { background: var(--inset); border: 1px solid var(--line2); }
-.text-gradient { background: var(--grad-text); -webkit-background-clip: text; background-clip: text; color: transparent; }
 body { margin: 0; background: var(--neb); color: var(--ink); font-family: var(--font-body); min-height: 100vh; }
 :focus-visible { outline: 2px solid var(--link); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: 1ms !important; animation-iteration-count: 1 !important; transition-duration: 1ms !important; } }

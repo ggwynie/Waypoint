@@ -99,7 +99,7 @@ export function SearchSelect({
             setQuery(null);
           }
         }}
-        className="box-border h-[46px] w-full rounded-field border bg-inset2 px-3.5 font-[inherit] text-[15px] text-ink"
+        className="box-border h-[46px] w-full rounded-field border bg-inset2 px-3.5 font-[inherit] text-base text-ink sm:text-[15px]"
         style={{ borderColor: error ? "var(--danger-solid)" : "var(--line)" }}
       />
       {!open && selected?.hint && (

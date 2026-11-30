@@ -131,3 +131,19 @@ def test_delete_account_needs_email_and_removes_rows(client, make_student, make_
         assert sql(f"select count(*) as n from app.{table} where {col} = %s", (s.id,))[0]["n"] == 0, table  # noqa: S608
     actions = [r["action"] for r in sql("select action from app.audit_log where entity_id = %s order by at", (s.id,))]
     assert actions == ["account_deleted", "auth_delete_pending"]
+
+
+def test_shared_demo_account_cannot_be_deleted(client, make_student, monkeypatch):
+    from waypoint_api import config
+
+    s = make_student()
+    s.setup()
+    monkeypatch.setenv("DEMO_ACCOUNT_EMAIL", s.email.upper())
+    config.settings.cache_clear()
+    try:
+        r = client.request("DELETE", "/v1/me", json={"confirm_email": s.email}, headers=s.h)
+    finally:
+        monkeypatch.delenv("DEMO_ACCOUNT_EMAIL")
+        config.settings.cache_clear()
+    assert r.status_code == 403 and r.json()["error"]["code"] == "forbidden"
+    assert client.get("/v1/me", headers=s.h).status_code == 200

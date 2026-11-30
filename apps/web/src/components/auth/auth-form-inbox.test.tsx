@@ -10,6 +10,10 @@ vi.mock("@/lib/auth", () => ({
   signUp: vi.fn(async () => ({ ok: true, checkInbox: true })),
   logIn: vi.fn(async () => ({ ok: false, field: "form", message: "Confirm your email first. Check your inbox.", canResend: true })),
   resendConfirmation: (...a: unknown[]) => resend(...(a as [])),
+  enabledProviders: async () => [],
+  demoAvailable: async () => false,
+  logInDemo: vi.fn(),
+  signInWithProvider: vi.fn(),
 }));
 
 const renderForm = (mode: "login" | "signup") =>
