@@ -38,8 +38,6 @@ type Draft = {
 };
 // Campus and district cover all of Indonesia, so neither is preselected: 0 and "" mean "not picked yet".
 const EMPTY: Draft = { major_id: 1, semester: 5, campus_id: 0, looking_for: [...CATEGORIES], tags: [], distance_origin: "home", home_district_code: "", radius_km: 25, fallback_mode: "online_first", consent: false };
-// Map preview centre until a campus or district is picked (first pilot users are in Jakarta, proposal § 2).
-const PREVIEW_CENTRE = { lat: -6.2, lng: 106.82 };
 
 type Stored = { owner: string; step: number; draft: Partial<Draft> };
 
@@ -141,8 +139,6 @@ function Setup() {
   const lookingNone = d.looking_for.length === 0;
   const campus = ref.campuses.data?.find((c) => c.id === d.campus_id);
   const district = ref.districts.data?.find((x) => x.code === d.home_district_code);
-  const origin = d.distance_origin === "home" ? district : campus;
-  const anchor = campus ? { lat: campus.lat, lng: campus.lng } : district ? { lat: district.lat, lng: district.lng } : PREVIEW_CENTRE;
   const campusMissing = !campus;
   const districtMissing = d.distance_origin === "home" && !district;
   const toggle = <T,>(list: T[], v: T) => (list.includes(v) ? list.filter((x) => x !== v) : [...list, v]);
@@ -203,18 +199,7 @@ function Setup() {
   };
 
   return (
-    <AuthShell
-      live
-      preview={{
-        title: step === 4 ? "Your radius, live" : "Your map so far",
-        sub: step === 4 ? "Move the slider or switch to home and the city recolours." : "Your feed is ranked the moment you finish setup.",
-        radiusKm: d.radius_km,
-        anchor,
-        origin: origin ? { lat: origin.lat, lng: origin.lng } : anchor,
-        originKind: d.distance_origin,
-        homeLabel: district?.name,
-      }}
-    >
+    <AuthShell>
       <div className="flex max-w-[560px] flex-col gap-[18px]">
         <Stepper steps={STEPS.map((s) => s[0])} current={step} />
         <div>

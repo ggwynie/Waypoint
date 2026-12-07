@@ -14,6 +14,7 @@ vi.mock("@/lib/auth", () => ({
   demoAvailable: async () => false,
   logInDemo: vi.fn(),
   signInWithProvider: vi.fn(),
+  recentSignup: () => null,
 }));
 
 const renderForm = (mode: "login" | "signup") =>
