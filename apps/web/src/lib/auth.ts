@@ -78,17 +78,48 @@ export async function logIn(email: string, password: string): Promise<AuthResult
     }
   }
   await new Promise((r) => setTimeout(r, 300));
-  const name = email.trim().toLowerCase() === DEMO_EMAIL ? "Rani Putri" : email.split("@")[0];
-  if (!getDemoSession() && !hasDemoStore()) resetDemoStore(true);
+  const fresh = recentSignup();
+  const name =
+    email.trim().toLowerCase() === DEMO_EMAIL ? "Rani Putri" : fresh?.email.toLowerCase() === email.trim().toLowerCase() && fresh.name ? fresh.name : email.split("@")[0];
+  const prev = getDemoSession();
+  const isDemo = email.trim().toLowerCase() === DEMO_EMAIL;
+  // The demo account always opens on its example data, even after another account used this device.
+  if (isDemo ? prev?.email.toLowerCase() !== DEMO_EMAIL : !prev && !hasDemoStore()) resetDemoStore(true);
   setDemoSession({ email: email.trim(), name });
   return { ok: true, needsSetup: !hasDemoProfile() };
 }
 
-export async function signUp(name: string, email: string, password: string): Promise<AuthResult> {
+export type SignUpResult = { ok: true; checkInbox: boolean } | Extract<AuthResult, { ok: false }>;
+
+/** Remembers the new account's email (on this device only, never in the URL) so the log in form can fill it in. */
+export const SIGNUP_EMAIL_KEY = "wp-signup-email";
+function rememberSignup(email: string, name: string) {
+  try {
+    sessionStorage.setItem(SIGNUP_EMAIL_KEY, JSON.stringify({ email, name }));
+  } catch {
+    /* storage blocked: the person types it again */
+  }
+}
+/** The account just created on this device, if any. */
+export function recentSignup(): { email: string; name: string } | null {
+  try {
+    const raw = sessionStorage.getItem(SIGNUP_EMAIL_KEY);
+    return raw ? (JSON.parse(raw) as { email: string; name: string }) : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Creates the account but does not keep anyone signed in: sign up → log in → setup (D-41).
+ * `checkInbox` is true while the email still has to be confirmed.
+ */
+export async function signUp(name: string, email: string, password: string): Promise<SignUpResult> {
   if (password.length < 8) return { ok: false, field: "password", message: "Use at least 8 characters." };
   if (hasSupabase) {
     try {
-      const { data, error } = await supabaseBrowser().auth.signUp({
+      const sb = supabaseBrowser();
+      const { data, error } = await sb.auth.signUp({
         email: email.trim(),
         password,
         options: { data: { display_name: name.trim() }, emailRedirectTo: `${window.location.origin}/auth/callback` },
@@ -96,19 +127,24 @@ export async function signUp(name: string, email: string, password: string): Pro
       if (error) return authMessage(error, "signup");
       // With confirmation on, an existing address comes back with no identities instead of an error.
       if (data.user && data.user.identities?.length === 0) return authMessage({ code: "user_already_exists" }, "signup");
+      rememberSignup(email.trim(), name.trim());
       if (!data.session) return { ok: true, checkInbox: true };
-      mirror(data.user?.email ?? email.trim(), name.trim());
-      return { ok: true, needsSetup: true };
+      // Confirmation is off in this project: Supabase signed the account in; log in comes next instead.
+      await sb.auth.signOut({ scope: "local" });
+      setDemoSession(null);
+      return { ok: true, checkInbox: false };
     } catch {
-      return NETWORK;
+      return NETWORK as Extract<AuthResult, { ok: false }>;
     }
   }
   await new Promise((r) => setTimeout(r, 300));
   if (email.trim().toLowerCase() === DEMO_EMAIL)
     return { ok: false, field: "email", message: "An account with this email exists. Log in instead." };
+  // Fresh store with no profile, so the first log in opens setup.
   resetDemoStore(false);
-  setDemoSession({ email: email.trim(), name: name.trim() });
-  return { ok: true, needsSetup: true };
+  setDemoSession(null);
+  rememberSignup(email.trim(), name.trim());
+  return { ok: true, checkInbox: false };
 }
 
 /** With the real API, the profile row decides: GET /me answers 404 until setup is done. */

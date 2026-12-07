@@ -60,8 +60,8 @@ type Venue = { g: THREE.Group; body: THREE.Mesh; roof: THREE.Mesh; awn: THREE.Me
 
 const boxGeo = () => new THREE.BoxGeometry(1, 1, 1).translate(0, 0.5, 0);
 
-/** One glass band per floor. With `lit`, only about a fifth of the floors glow, and only part of each band. */
-function windowTex(rows: number, base: string, lit: string[] | null, glass: string, seed = 1) {
+/** One glass band per floor. With `lit`, only `share` of the floors glow, and only part of each band. */
+function windowTex(rows: number, base: string, lit: string[] | null, glass: string, seed = 1, share = 0.22) {
   const c = document.createElement("canvas");
   c.width = 64;
   c.height = 32 * rows;
@@ -75,7 +75,7 @@ function windowTex(rows: number, base: string, lit: string[] | null, glass: stri
       g.fillRect(5, r * 32 + 11, 54, 10);
       continue;
     }
-    if (rnd(r * 7 + seed, rows) > 0.22) continue;
+    if (rnd(r * 7 + seed, rows) > share) continue;
     const start = 5 + Math.floor(rnd(r, seed) * 20), len = 14 + Math.floor(rnd(seed, r) * 26);
     g.fillStyle = pick(lit, rnd(r + seed, 3));
     g.fillRect(start, r * 32 + 12, Math.min(len, 59 - start), 8);
@@ -127,7 +127,10 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
   Object.assign(sun.shadow.camera, { left: -50, right: 50, top: 50, bottom: -50, near: 1, far: 200 });
   sun.shadow.bias = -0.0004;
   sun.shadow.normalBias = 0.03;
-  scene.add(hemi, sun, sun.target);
+  // Night only: a warm fill from the opposite side, so the shaded faces of the blocks still read.
+  const fill = new THREE.DirectionalLight("#ffc58a", 0);
+  fill.position.set(30, 26, -24);
+  scene.add(hemi, sun, sun.target, fill);
 
   const geo = { box: boxGeo(), roof: new THREE.ConeGeometry(0.72, 1, 4, 1).rotateY(Math.PI / 4).translate(0, 0.5, 0), crown: new THREE.IcosahedronGeometry(0.5, 0).translate(0, 0.5, 0), trunk: new THREE.CylinderGeometry(0.07, 0.1, 1, 5).translate(0, 0.5, 0), cyl: new THREE.CylinderGeometry(1, 1, 1, 24).translate(0, 0.5, 0), lamp: new THREE.SphereGeometry(0.6, 8, 6).translate(0, 0.6, 0), cloud: new THREE.IcosahedronGeometry(1, 0) };
 
@@ -214,9 +217,10 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     venues.clear();
     hemi.color.set(P["sky-light"]);
     hemi.groundColor.set(P["ground-light"]);
-    hemi.intensity = dark ? 1.15 : 1.15;
+    hemi.intensity = dark ? 1.9 : 1.15;
     sun.color.set(P.sun);
-    sun.intensity = dark ? 1.5 : 2.9;
+    sun.intensity = dark ? 2.3 : 2.9;
+    fill.intensity = dark ? 0.9 : 0;
     const std = (c: string, extra: THREE.MeshStandardMaterialParameters = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0, ...extra });
     const walls = [1, 2, 3, 4, 5, 6, 7, 8].map((n) => P[`wall-${n}` as CityToken]);
     const roofs = [1, 2, 3, 4, 5, 6].map((n) => P[`roof-${n}` as CityToken]);
@@ -283,7 +287,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     inst(geo.box, std(P.pad), pads, { cast: false, rise: false, tint: false });
 
     // White and black below are neutral multipliers (no tint, no glow), not theme colours: walls take their colour per instance.
-    const cls = [2, 4, 7].map((rows, i) => ({ rows, items: [] as Inst[], tex: windowTex(rows, "#ffffff", null, dark ? P.glass : P.window), emi: dark && i > 0 ? windowTex(rows, P.glass, [P.window, P["window-2"]], P.glass, i * 5) : null }));
+    const cls = [2, 4, 7].map((rows, i) => ({ rows, items: [] as Inst[], tex: windowTex(rows, "#ffffff", null, dark ? P.glass : P.window), emi: dark ? windowTex(rows, P.glass, [P.window, P["window-2"]], P.glass, i * 5 + 1, 0.5) : null }));
     const rounds: Inst[] = [], tanks: Inst[] = [];
     const flatRoofs: Inst[] = [], acs: Inst[] = [], houses: Inst[] = [], hroofs: Inst[] = [], grassPads: Inst[] = [], trunks: Inst[] = [], crowns: Inst[] = [], plazas: Inst[] = [], fountains: Inst[] = [];
     const add = (arr: Inst[], o: Inst) => arr.push({ ...o, delay: Math.hypot(o.x - inp.origin.x, o.z - inp.origin.z) * 14 });
@@ -354,8 +358,8 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
           }
       }
     const white = "#ffffff";
-    cls.forEach((c) => inst(geo.box, std(white, { map: c.tex, emissive: c.emi ? "#ffffff" : "#000000", emissiveMap: c.emi, emissiveIntensity: c.emi ? 0.55 : 0 }), c.items));
-    inst(geo.cyl, std(white, { map: cls[1].tex, emissive: cls[1].emi ? "#ffffff" : "#000000", emissiveMap: cls[1].emi, emissiveIntensity: cls[1].emi ? 0.55 : 0 }), rounds);
+    cls.forEach((c) => inst(geo.box, std(white, { map: c.tex, emissive: c.emi ? "#ffffff" : "#000000", emissiveMap: c.emi, emissiveIntensity: c.emi ? 1.1 : 0 }), c.items));
+    inst(geo.cyl, std(white, { map: cls[1].tex, emissive: cls[1].emi ? "#ffffff" : "#000000", emissiveMap: cls[1].emi, emissiveIntensity: cls[1].emi ? 1.1 : 0 }), rounds);
     inst(geo.cyl, std(white), tanks);
     inst(geo.box, std(white), flatRoofs);
     inst(geo.box, std(white), acs);
@@ -438,7 +442,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     // Drifting clouds; their shadows cross the city in the day theme.
     for (let i = 0; i < 6; i++) {
       const cg = new THREE.Group();
-      const mat = std(P.cloud, { flatShading: true, transparent: dark, opacity: dark ? 0.35 : 1 });
+      const mat = std(P.cloud, { flatShading: true, transparent: dark, opacity: dark ? 0.28 : 1 });
       for (let k = 0; k < 4; k++) {
         const s = new THREE.Mesh(geo.cloud, mat);
         s.scale.setScalar(1.2 + rnd(i, k) * 1.3);
@@ -469,7 +473,7 @@ export function createCityScene(canvas: HTMLCanvasElement, box: HTMLElement): Ci
     for (const m of tinted) {
       (m.userData.items as Inst[]).forEach((it, i) => {
         tmpC.set(it.color);
-        if (Math.hypot((it.cx ?? it.x) - o.x, (it.cz ?? it.z) - o.z) > inp.radius) tmpC.lerp(fade, inp.dark ? 0.38 : 0.32);
+        if (Math.hypot((it.cx ?? it.x) - o.x, (it.cz ?? it.z) - o.z) > inp.radius) tmpC.lerp(fade, inp.dark ? 0.45 : 0.32);
         m.setColorAt(i, tmpC);
       });
       if (m.instanceColor) m.instanceColor.needsUpdate = true;

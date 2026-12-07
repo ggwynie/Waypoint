@@ -7,7 +7,7 @@ import { useQueryClient } from "@tanstack/react-query";
 import { Button } from "@/components/ui/button";
 import { Field, PasswordField } from "@/components/ui/form";
 import { LockIcon, MailIcon, UserIcon } from "@/components/ui/icons";
-import { logIn, logInDemo, resendConfirmation, signUp } from "@/lib/auth";
+import { logIn, logInDemo, recentSignup, resendConfirmation, signUp } from "@/lib/auth";
 import { AltSignIn, AUTH_LINK, AuthAlert, AuthHeading, AuthNotice, AuthSwitch } from "./auth-parts";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -22,7 +22,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
   const [busy, setBusy] = useState(false);
   const [inbox, setInbox] = useState<string | null>(null);
   const [resent, setResent] = useState(false);
-  const [deleted, setDeleted] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const [demoBusy, setDemoBusy] = useState(false);
   const signup = mode === "signup";
 
@@ -30,8 +30,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     const params = new URLSearchParams(window.location.search);
     if (params.get("error") === "link_expired")
       setServer({ field: "form", message: "This link expired. Enter your email and send a new one.", canResend: true });
-    setDeleted(params.get("deleted") === "1");
-  }, []);
+    if (params.get("deleted") === "1") setNotice("Your account and data were deleted.");
+    // Sign up → log in → setup: the new account's email is filled in here.
+    const created = params.get("created") === "1", confirmed = params.get("confirmed") === "1";
+    if (!signup && (created || confirmed)) {
+      setNotice(confirmed ? "Email confirmed. Log in to set up your feed." : "Account created. Log in to set up your feed.");
+      const fresh = recentSignup();
+      if (fresh) setF((cur) => ({ ...cur, email: fresh.email }));
+    }
+  }, [signup]);
 
   async function resend() {
     if (emailBad) return setSubmitted(true);
@@ -61,7 +68,15 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
     e.preventDefault();
     if (emailBad || passBad || nameBad) return setSubmitted(true);
     setBusy(true);
-    const res = signup ? await signUp(f.name, f.email, f.pass) : await logIn(f.email, f.pass);
+    if (signup) {
+      const res = await signUp(f.name, f.email, f.pass);
+      setBusy(false);
+      if (!res.ok) return setServer(res);
+      if (res.checkInbox) return setInbox(f.email.trim());
+      qc.clear();
+      return router.push("/login?created=1");
+    }
+    const res = await logIn(f.email, f.pass);
     setBusy(false);
     if (!res.ok) return setServer(res);
     if (res.checkInbox) return setInbox(f.email.trim());
@@ -88,7 +103,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
           sub={
             <>
               {resent ? "We sent a new link to " : "We sent a confirmation link to "}
-              <span className="font-semibold text-ink">{inbox}</span>. Open it on this device to continue to setup. The link works once.
+              <span className="font-semibold text-ink">{inbox}</span>. Open it on this device, then log in to set up your feed. The link works once.
             </>
           }
         />
@@ -110,7 +125,7 @@ export function AuthForm({ mode }: { mode: "login" | "signup" }) {
         title={signup ? "Create your account" : "Welcome back"}
         sub={signup ? "Takes a minute. Then four short questions so your feed fits you." : "Log in to pick up your feed, saved items and reminders."}
       />
-      {!signup && deleted && <AuthNotice>Your account and data were deleted.</AuthNotice>}
+      {!signup && notice && <AuthNotice>{notice}</AuthNotice>}
       {signup && <Field label="Full name" icon={<UserIcon size={18} />} autoComplete="name" value={f.name} onChange={set("name")} error={errors.name} />}
       <Field label="Email" icon={<MailIcon size={18} />} type="email" autoComplete="email" inputMode="email" spellCheck={false} value={f.email} onChange={set("email")} error={errors.email} />
       <PasswordField label="Password" icon={<LockIcon size={18} />} autoComplete={signup ? "new-password" : "current-password"} value={f.pass} onChange={set("pass")} error={errors.pass} hint={signup ? "At least 8 characters." : undefined} />

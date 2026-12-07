@@ -17,6 +17,7 @@ function renderForm(mode: "login" | "signup") {
 beforeEach(() => {
   push.mockReset();
   localStorage.clear();
+  sessionStorage.clear();
 });
 
 describe("AuthForm", () => {
@@ -62,12 +63,31 @@ describe("AuthForm", () => {
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/home"));
   });
 
-  it("sends a new account to setup", async () => {
-    renderForm("signup");
+  it("sends a new account to log in, then log in opens setup (D-41)", async () => {
+    const { unmount } = renderForm("signup");
     await userEvent.type(screen.getByLabelText("Full name"), "Ana");
     await userEvent.type(screen.getByLabelText("Email"), "ana@example.com");
     await userEvent.type(screen.getByLabelText("Password"), "longenough");
     await userEvent.click(screen.getByRole("button", { name: "Create account" }));
+    await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/login?created=1"));
+    expect(push).not.toHaveBeenCalledWith("/setup");
+    unmount();
+    push.mockReset();
+
+    window.history.replaceState(null, "", "/login?created=1");
+    renderForm("login");
+    expect(await screen.findByText("Account created. Log in to set up your feed.")).toBeInTheDocument();
+    expect(screen.getByLabelText("Email")).toHaveValue("ana@example.com");
+    await userEvent.type(screen.getByLabelText("Password"), "longenough");
+    await userEvent.click(screen.getByRole("button", { name: "Log in" }));
     await vi.waitFor(() => expect(push).toHaveBeenCalledWith("/setup"));
+    window.history.replaceState(null, "", "/");
+  });
+
+  it("says the email is confirmed when the link lands on log in", async () => {
+    window.history.replaceState(null, "", "/login?confirmed=1");
+    renderForm("login");
+    expect(await screen.findByText("Email confirmed. Log in to set up your feed.")).toBeInTheDocument();
+    window.history.replaceState(null, "", "/");
   });
 });
