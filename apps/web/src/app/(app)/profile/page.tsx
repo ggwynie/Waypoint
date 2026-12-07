@@ -10,7 +10,9 @@ import { ToggleChip } from "@/components/ui/chips";
 import { Select } from "@/components/ui/form";
 import { GlassPanel } from "@/components/ui/glass-panel";
 import { api, ApiError, CATEGORIES, type Category } from "@/lib/api";
+import { LogOutIcon } from "@/components/ui/icons";
 import { isSharedDemoSession, signOut } from "@/lib/auth";
+import { useLogOut } from "@/lib/hooks/log-out";
 import { CAT } from "@/lib/categories";
 import { formatDay, initialsOf } from "@/lib/format";
 import { useProfileView } from "@/lib/hooks/profile";
@@ -27,6 +29,7 @@ export default function ProfilePage() {
   const [confirm, setConfirm] = useState("");
   const [deleteError, setDeleteError] = useState<string>();
   const [deleting, setDeleting] = useState(false);
+  const { logOut, busy: loggingOut } = useLogOut();
   if (!me) return null;
 
   const toggleTag = (slug: string) => patch.mutate({ tags: me.tags.includes(slug) ? me.tags.filter((t) => t !== slug) : [...me.tags, slug] });
@@ -35,11 +38,6 @@ export default function ProfilePage() {
     if (!next.length) return setLookingError(true);
     setLookingError(false);
     patch.mutate({ looking_for: next });
-  };
-  const doSignOut = async () => {
-    await signOut();
-    qc.clear();
-    router.replace("/login");
   };
   const doDelete = async () => {
     setDeleting(true);
@@ -72,8 +70,9 @@ export default function ProfilePage() {
             <div className="text-sm text-muted">{me.email}</div>
           </div>
           <Button onClick={() => router.push("/setup?redo=1")}>Redo setup</Button>
-          <Button variant="quiet" onClick={doSignOut}>
-            Sign out
+          <Button onClick={logOut} loading={loggingOut}>
+            <LogOutIcon size={18} />
+            Log out
           </Button>
         </div>
         <div className="text-[13px] text-muted">Every change re-ranks your feed right away.</div>
@@ -117,8 +116,13 @@ export default function ProfilePage() {
 
         <PilotSection me={me} />
 
-        <div className="flex flex-col gap-2.5 rounded-[16px] border p-4" style={{ borderColor: "var(--danger-solid)" }}>
-          <h2 className="m-0 text-[15px] font-bold text-warn">Delete account</h2>
+        {/* Kept out of the way but always reachable (R1.4, consent text): closed until opened. */}
+        <details className="group flex flex-col gap-2.5 rounded-[16px] border border-line2 p-4 open:border-[var(--danger-solid)]">
+          <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-[15px] font-bold [&::-webkit-details-marker]:hidden">
+            <span>Account</span>
+            <span className="text-[13px] font-semibold text-muted group-open:hidden">Delete account</span>
+          </summary>
+          <h2 className="m-0 mt-2 text-[15px] font-bold text-warn">Delete account</h2>
           {isSharedDemoSession() ? (
             <p className="m-0 text-[13px] leading-[1.55] text-muted">This is the shared demo account, so it can&apos;t be deleted. Create your own account to keep your data to yourself.</p>
           ) : (
@@ -170,7 +174,7 @@ export default function ProfilePage() {
               )}
             </>
           )}
-        </div>
+        </details>
       </GlassPanel>
 
       <div className="flex flex-[1_1_340px] flex-col gap-6">

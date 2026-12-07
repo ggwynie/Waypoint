@@ -3,7 +3,8 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { LogoMark } from "@/components/ui/logo";
-import { BookmarkIcon, CalendarIcon, ListIcon, PinIcon, PulseIcon, ShieldIcon } from "@/components/ui/icons";
+import { BookmarkIcon, CalendarIcon, ListIcon, LogOutIcon, PinIcon, PulseIcon, ShieldIcon } from "@/components/ui/icons";
+import { useLogOut } from "@/lib/hooks/log-out";
 
 const ITEMS = [
   { href: "/home", label: "Home", title: "Dashboard", Icon: PulseIcon },
@@ -34,11 +35,12 @@ function Indicator({ on }: { on: boolean }) {
   );
 }
 
-/** Left nav rail, 72 px; a top tab bar below 760 px. Admin is desktop-only and only for admins. */
+/** Left nav rail, 72 px; a top tab bar below 760 px. Admin and Log out are desktop-only (on a phone, Log out is on Profile). */
 export function NavRail({ initials, isAdmin }: { initials: string; isAdmin: boolean }) {
   const path = usePathname();
   const profileOn = path === "/profile";
   const adminOn = path === "/admin";
+  const { logOut, busy } = useLogOut();
   return (
     <nav
       aria-label="Main"
@@ -88,6 +90,10 @@ export function NavRail({ initials, isAdmin }: { initials: string; isAdmin: bool
         </span>
         <span className={`text-[11px] leading-none max-[760px]:text-[10px] max-[760px]:tracking-[-0.2px] ${profileOn ? "font-bold" : "font-semibold"}`}>Profile</span>
       </Link>
+      <button type="button" onClick={logOut} disabled={busy} title="Log out" className={`${ITEM} cursor-pointer font-[inherit] hover:text-ink disabled:opacity-60 max-[760px]:!hidden`} style={itemStyle(false)}>
+        <LogOutIcon size={22} />
+        <span className="text-[11px] leading-none font-semibold">Log out</span>
+      </button>
     </nav>
   );
 }
