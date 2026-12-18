@@ -56,8 +56,11 @@
 
 html { background: var(--page); }
 body { min-height: 100vh; }
-a { color: var(--link); }
-a:hover { color: var(--linkh); }
+/* In the base layer so a utility such as a button's text colour can win over it. */
+@layer base {
+  a { color: var(--link); }
+  a:hover { color: var(--linkh); }
+}
 input[type="range"] { accent-color: var(--cat-internship); }
 input::placeholder { color: var(--ph); }
 select {
@@ -89,6 +92,22 @@ select option { background: var(--page); color: var(--ink); }
 }
 @keyframes wpToast { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
 .wp-toast { animation: wpToast 250ms var(--ease-out) both; }
+
+/* Landing page: built to fit one screen from 1024 x 640 up. Nothing is clipped, so a shorter screen scrolls
+ * instead of losing content. One load moment: the hero rises in and the example's Fit bars grow from zero. */
+@keyframes lpEnter { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+.lp-enter { animation: lpEnter 600ms var(--ease-out) var(--d, 0ms) both; }
+@keyframes lpGrow { from { transform: scaleX(0); } }
+.lp-grow .wp-bar { transform-origin: left; animation: lpGrow 650ms var(--ease-out) 450ms both; }
+/* On a short screen the example keeps its bars and points and drops the one-line explanations, so it still fits. */
+@media (max-height: 760px) { .lp-grow [data-part-explain] { display: none; } }
+.lp-press { transition: transform var(--t-fast) var(--ease-out), background-color var(--t-base), border-color var(--t-base), color var(--t-base); }
+.lp-press:hover { transform: translateY(-1px); }
+.lp-press:active { transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) {
+  .lp-enter, .lp-grow .wp-bar { animation: none; }
+  .lp-press:hover, .lp-press:active { transform: none; }
+}
 
 /* Nav items: hover state layer, distinct from the current page's filled pill. */
 .nav-item:not([aria-current="page"]):hover { background: var(--chip) !important; border-color: var(--line2) !important; color: var(--ink) !important; }
