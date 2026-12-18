@@ -34,7 +34,7 @@ export function FitBreakdown({ parts, fit, distanceKm, daysLeft, origin, id }: {
             <div className="h-1.5 overflow-hidden rounded-[6px] bg-track">
               <div className="wp-bar h-full rounded-[6px]" style={{ width: `${Math.round((p.points / p.max) * 100)}%`, background: meta.color }} />
             </div>
-            <div className="text-xs leading-normal text-muted">{p.explain}</div>
+            <div data-part-explain className="text-xs leading-normal text-muted">{p.explain}</div>
           </div>
         );
       })}
